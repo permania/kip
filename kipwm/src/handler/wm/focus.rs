@@ -68,7 +68,7 @@ pub fn focus_window(wm: &mut WM, window: Window, raise: bool) {
         .unwrap();
 }
 
-fn warp_to_window(wm: &mut WM, window: Window) {
+pub fn warp_to_window(wm: &mut WM, window: Window) {
     if let Ok(geom) = wm.conn.get_geometry(window).unwrap().reply() {
         let cx = geom.x + (geom.width / 2) as i16;
         let cy = geom.y + (geom.height / 2) as i16;

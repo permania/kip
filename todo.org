@@ -1,31 +1,6 @@
-- [1/3] choose floating geometry
-  - [ ] preserved geometry
-  - [ ] requested geometry
+- [3/4] choose floating geometry
+  - [X] preserved geometry
   - [X] 800x600
-- [ ] auto float windows that want that
-- [ ] test yucky stuff
-- [ ] lint
-- [X] suffer
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
-- [X] nightmare
+  - [X] requested geometry
+  - [ ] float fixed-size windows (min == max)
+- [X] auto float windows that want that

@@ -12,7 +12,10 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        xproto::{ChangeWindowAttributesAux, ConnectionExt, EventMask, NotifyDetail, NotifyMode},
+        xproto::{
+            ChangeWindowAttributesAux, ConfigWindow, ConfigureRequestEvent, ConnectionExt,
+            EventMask, NotifyDetail, NotifyMode,
+        },
     },
 };
 
@@ -94,23 +97,24 @@ pub fn event_loop(wm: &mut WM) {
                     }
 
                     if is_floating {
-                        wm.state
-                            .floating_windows
-                            .insert(window, Rect::default_float(wm));
+                        wm.state.floating_windows.insert(
+                            window,
+                            if let Some(&rect) = wm.state.floating_rects_saved.get(&window) {
+                                rect
+                            } else {
+                                Rect::default_float(wm)
+                            },
+                        );
                     }
 
                     if !wm.state.window_exists(window) {
                         wm.state.windows_mut().push(window);
                     }
 
-                    wm.conn
-                        .change_window_attributes(
-                            window,
-                            &ChangeWindowAttributesAux::new().event_mask(EventMask::ENTER_WINDOW),
-                        )
-                        .unwrap()
-                        .check()
-                        .unwrap();
+                    _ = wm.conn.change_window_attributes(
+                        window,
+                        &ChangeWindowAttributesAux::new().event_mask(EventMask::ENTER_WINDOW),
+                    );
 
                     let prev_focused = wm.state.focused();
 
@@ -163,6 +167,70 @@ pub fn event_loop(wm: &mut WM) {
                         .clear_area(false, wm.screen.root, 0, 0, 0, 0)
                         .unwrap();
                     wm.conn.flush().unwrap();
+                }
+                Event::ConfigureRequest(e) => {
+                    dbg!("ABCD", e);
+                    dbg!(e.window);
+                    dbg!(e.x);
+                    dbg!(e.y);
+                    dbg!(e.width);
+                    dbg!(e.height);
+                    dbg!(e.value_mask);
+                    dbg!(e.border_width);
+                    dbg!(e.sibling);
+                    dbg!(e.stack_mode);
+
+                    let window = e.window;
+
+                    fn get_rect(default: Rect, e: ConfigureRequestEvent) -> Rect {
+                        let x = e
+                            .value_mask
+                            .contains(ConfigWindow::X)
+                            .then_some(e.x as i32)
+                            .unwrap_or(default.x);
+                        let y = e
+                            .value_mask
+                            .contains(ConfigWindow::Y)
+                            .then_some(e.y as i32)
+                            .unwrap_or(default.y);
+                        let w = e
+                            .value_mask
+                            .contains(ConfigWindow::WIDTH)
+                            .then_some(e.width as u32)
+                            .unwrap_or(default.w);
+                        let h = e
+                            .value_mask
+                            .contains(ConfigWindow::HEIGHT)
+                            .then_some(e.height as u32)
+                            .unwrap_or(default.h);
+
+                        Rect { x, y, w, h }
+                    }
+
+                    if wm.state.window_exists(window) {
+                        if wm.state.floating_windows().contains_key(&window) {
+                            let rect = get_rect(
+                                wm.state.floating_windows.get(&window).copied().unwrap(),
+                                e,
+                            );
+                            wm.state.floating_windows_mut().insert(window, rect);
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        let rect = get_rect(
+                            if let Some(r) = wm.state.floating_rects_saved.get(&window).copied() {
+                                r
+                            } else {
+                                Rect::default_float(wm)
+                            },
+                            e,
+                        );
+                        wm.state.floating_rects_saved.insert(window, rect);
+                    }
+
+                    let intent = retile(wm);
+                    map_intent(wm, intent);
                 }
                 Event::DestroyNotify(e) => {
                     wm.state.remove_window_everywhere(e.window);

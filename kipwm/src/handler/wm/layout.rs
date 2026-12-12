@@ -9,10 +9,10 @@ use super::{
     FloatingDir, StrutPartial, WM,
     focus::{border_colors_for, is_mapped, set_border_colors, wrap_next, wrap_prev},
 };
-use crate::config::{
+use crate::{config::{
     ksn_reader::WMConfig,
     layout::rhai::{LayoutIntent, Rect, WMSlot},
-};
+}, wm::focus::warp_to_window};
 
 pub fn retile(wm: &mut WM) -> LayoutIntent {
     let all_windows = wm.state.windows().to_vec();
@@ -44,11 +44,6 @@ pub fn retile(wm: &mut WM) -> LayoutIntent {
     });
 
     let mut scope = Scope::new();
-
-    eprintln!("available layouts:");
-    for k in wm.layouts.keys() {
-        eprintln!(" - {k}");
-    }
 
     let layout = wm
         .layouts
@@ -238,6 +233,8 @@ pub fn move_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: u16) 
 
     let intent = retile(wm);
     map_intent(wm, intent);
+
+    warp_to_window(wm, window);
 }
 
 pub fn resize_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: i16) {
