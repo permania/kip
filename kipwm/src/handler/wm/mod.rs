@@ -121,6 +121,7 @@ pub struct WMState {
     pub tags: [Tag; 8],
     pub fullscreen_windows: HashSet<Window>,
     pub floating_windows: HashMap<Window, Rect>,
+    pub floating_rects_saved: HashMap<Window, Rect>,
     pub active_struts: HashMap<Window, StrutPartial>,
     pub active_tag: usize,
     pub active_layout: String,
@@ -150,6 +151,7 @@ impl WMState {
             tags: Default::default(),
             fullscreen_windows: Default::default(),
             floating_windows: Default::default(),
+            floating_rects_saved: Default::default(),
             active_struts: Default::default(),
             active_tag: 0,
             active_layout: String::new(),
@@ -208,6 +210,7 @@ impl WMState {
 
     pub fn remove_window_everywhere(&mut self, window: Window) {
         _ = self.active_struts.remove(&window);
+        _ = self.floating_rects_saved.remove(&window);
         self.fullscreen_windows_mut().retain(|&w| w != window);
         self.floating_windows_mut().retain(|&k, _| k != window);
         for tag in self.tags.iter_mut() {
@@ -215,11 +218,11 @@ impl WMState {
         }
     }
 
-    pub fn focused(&self) -> Option<u32> {
+    pub fn focused(&self) -> Option<Window> {
         self.tags[self.active_tag].focused
     }
 
-    pub fn set_focused(&mut self, set: Option<u32>) {
+    pub fn set_focused(&mut self, set: Option<Window>) {
         self.tags[self.active_tag].focused = set;
     }
 

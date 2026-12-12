@@ -196,15 +196,21 @@ impl WMAction {
             WMAction::MaxOn => todo!(),
             WMAction::MaxOff => todo!(),
             WMAction::FloatingOn => {
-                if let Some(win) = wm.state.focused() {
+                if let Some(win) = wm.state.focused()
+                    && !wm.state.floating_windows.contains_key(&win)
+                {
                     wm.state.floating_windows.insert(
                         win,
-                        Rect {
-                            x: (wm.screen.width_in_pixels / 2) as i32 - 400,
-                            y: (wm.screen.height_in_pixels / 2) as i32 - 300,
-                            w: 800u32,
-                            h: 600u32,
-                        },
+                        wm.state
+                            .floating_rects_saved
+                            .get(&win)
+                            .copied()
+                            .unwrap_or_else(|| Rect {
+                                x: (wm.screen.width_in_pixels / 2) as i32 - 400,
+                                y: (wm.screen.height_in_pixels / 2) as i32 - 300,
+                                w: 800u32,
+                                h: 600u32,
+                            }),
                     );
 
                     let intent = retile(wm);
@@ -213,7 +219,9 @@ impl WMAction {
             }
             WMAction::FloatingOff => {
                 if let Some(win) = wm.state.focused() {
-                    wm.state.floating_windows.remove(&win);
+                    if let Some(rect) = wm.state.floating_windows.remove(&win) {
+                        wm.state.floating_rects_saved.insert(win, rect);
+                    }
 
                     let intent = retile(wm);
                     map_intent(wm, intent);
@@ -224,13 +232,11 @@ impl WMAction {
                     move_floating(wm, win, *dir, *delta)
                 }
             }
-
             WMAction::Resize(dir, delta) => {
                 if let Some(win) = wm.state.focused() {
                     resize_floating(wm, win, *dir, *delta)
                 }
             }
-
             WMAction::Nop => (),
         }
     }
