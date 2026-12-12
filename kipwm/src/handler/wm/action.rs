@@ -86,23 +86,6 @@ impl WMAction {
                         focus_and_warp(wm, prev, true);
                     }
                 }
-
-                // if focused_index(wm).is_some() {
-                //     let windows: Vec<Window> = wm
-                //         .state
-                //         .windows()
-                //         .iter()
-                //         .copied()
-                //         .filter(|&w| is_mapped(wm, w))
-                //         .collect();
-                //     if let Some(cur) = windows
-                //         .iter()
-                //         .position(|&w| w == wm.state.focused().unwrap())
-                //     {
-                //         let next = windows[wrap_prev(cur, windows.len())];
-                //         focus_and_warp(wm, next);
-                //     }
-                // }
             }
             WMAction::SwapNext => {
                 if let Some(win) = wm.state.focused() {
@@ -205,12 +188,7 @@ impl WMAction {
                             .floating_rects_saved
                             .get(&win)
                             .copied()
-                            .unwrap_or_else(|| Rect {
-                                x: (wm.screen.width_in_pixels / 2) as i32 - 400,
-                                y: (wm.screen.height_in_pixels / 2) as i32 - 300,
-                                w: 800u32,
-                                h: 600u32,
-                            }),
+                            .unwrap_or(Rect::default_float(wm)),
                     );
 
                     let intent = retile(wm);

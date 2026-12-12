@@ -2,6 +2,8 @@ use std::collections::{HashMap, HashSet};
 
 use x11rb::protocol::xproto::Window;
 
+use crate::wm::WM;
+
 #[derive(Debug, Clone, Copy)]
 pub enum Dir {
     Horizontal,
@@ -33,6 +35,17 @@ pub struct Rect {
     pub y: i32,
     pub w: u32,
     pub h: u32,
+}
+
+impl Rect {
+    pub fn default_float(wm: &WM) -> Rect {
+        Rect {
+            x: (wm.screen.width_in_pixels / 2) as i32 - 400,
+            y: (wm.screen.height_in_pixels / 2) as i32 - 300,
+            w: 800u32,
+            h: 600u32,
+        }
+    }
 }
 
 pub struct LayoutIntent {

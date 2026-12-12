@@ -25,6 +25,7 @@ use super::{
         layout::{map_intent, read_struts, retile, set_fullscreen},
     },
 };
+use crate::config::layout::rhai::Rect;
 
 pub fn event_loop(wm: &mut WM) {
     let epoll = Epoll::new(EpollCreateFlags::empty()).expect("failed to create epoll");
@@ -69,6 +70,17 @@ pub fn event_loop(wm: &mut WM) {
                         wm.atoms._net_wm_window_type_dock,
                     );
 
+                    let is_floating = [
+                        wm.atoms._net_wm_window_type_dialog,
+                        wm.atoms._net_wm_window_type_utility,
+                        wm.atoms._net_wm_window_type_splash,
+                        wm.atoms._net_wm_window_type_toolbar,
+                    ]
+                    .iter()
+                    .any(|&a| {
+                        ewmh::atom_in_property(wm.conn, window, wm.atoms._net_wm_window_type, a)
+                    });
+
                     if let Some(s) = read_struts(wm, window) {
                         wm.state.active_struts.insert(window, s);
                         let intent = retile(wm);
@@ -79,6 +91,12 @@ pub fn event_loop(wm: &mut WM) {
                         wm.conn.map_window(window).unwrap();
                         wm.conn.flush().unwrap();
                         continue;
+                    }
+
+                    if is_floating {
+                        wm.state
+                            .floating_windows
+                            .insert(window, Rect::default_float(wm));
                     }
 
                     if !wm.state.window_exists(window) {
