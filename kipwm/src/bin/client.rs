@@ -85,16 +85,13 @@ enum FloatOps {
     Toggle,
 
     /// Move a floating window
-    Move {
-        dir: FloatingDir,
-        delta: u16,
-    },
+    Move { dir: FloatingDir, delta: u16 },
 
     /// Resize a floating window
     Resize {
         dir: FloatingDir,
 
-	#[arg(allow_hyphen_values = true)]
+        #[arg(allow_hyphen_values = true)]
         delta: i16,
     },
 }
@@ -164,10 +161,10 @@ fn main() {
                     res.extend([0x0b, dir as u8 /* (up, down, left, right) */]);
                     res.extend_from_slice(&delta.to_le_bytes());
                 }
-		FloatOps::Resize { dir, delta } => {
-		    res.extend([0x0c, dir as u8]);
-		    res.extend_from_slice(&delta.to_le_bytes());
-		}
+                FloatOps::Resize { dir, delta } => {
+                    res.extend([0x0c, dir as u8]);
+                    res.extend_from_slice(&delta.to_le_bytes());
+                }
             },
         }
         res

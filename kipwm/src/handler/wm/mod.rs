@@ -19,9 +19,9 @@ use crate::config::{
 
 pub mod action;
 pub mod focus;
+pub mod ipc;
 pub mod layout;
 pub mod setup;
-pub mod ipc;
 
 type WindowSet = Vec<Window>;
 
@@ -37,7 +37,7 @@ pub enum Message {
     SetFloat { float: bool },
     ToggleFloat,
     Move { dir: FloatingDir, delta: u16 },
-    Resize { dir: FloatingDir, delta: i16 }
+    Resize { dir: FloatingDir, delta: i16 },
 }
 
 #[derive(Debug)]

@@ -1,8 +1,8 @@
 use x11rb::{
     connection::Connection,
     protocol::xproto::{
-        ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt,
-        CreateGCAux, InputFocus, MapState, Rectangle, StackMode, Window,
+        ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt, CreateGCAux,
+        InputFocus, MapState, Rectangle, StackMode, Window,
     },
 };
 
@@ -44,7 +44,8 @@ pub fn focus_window(wm: &mut WM, window: Window, raise: bool) {
         wm.config.border_weight_outer(),
     );
 
-    if raise { // fixes the feedback loop bug with enternotify
+    if raise {
+        // fixes the feedback loop bug with enternotify
         wm.conn
             .configure_window(
                 window,

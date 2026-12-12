@@ -41,12 +41,12 @@ fn interpret(msg: Message, wm: &WM) -> Result<WMAction, Response> {
             true => Ok(WMAction::PrevLayout),
         },
         Message::SetMax { max } => Ok(if max {
-	    // TODO: For now this is Nop because otherwise it would panic
-	    WMAction::Nop
+            // TODO: For now this is Nop because otherwise it would panic
+            WMAction::Nop
             // WMAction::MaxOn
         } else {
-	    // TODO: For now this is Nop because otherwise it would panic
-	    WMAction::Nop
+            // TODO: For now this is Nop because otherwise it would panic
+            WMAction::Nop
             // WMAction::MaxOff
         }),
         Message::SetFloat { float } => Ok(if float {
@@ -54,7 +54,7 @@ fn interpret(msg: Message, wm: &WM) -> Result<WMAction, Response> {
         } else {
             WMAction::FloatingOff
         }),
-	// TODO: For now this is Nop because otherwise it would panic
+        // TODO: For now this is Nop because otherwise it would panic
         Message::ToggleMax => Ok(WMAction::Nop),
         Message::ToggleFloat => {
             if let Some(win) = wm.state.focused() {

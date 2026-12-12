@@ -12,10 +12,7 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        xproto::{
-            ChangeWindowAttributesAux, ConnectionExt, EventMask,
-            NotifyDetail, NotifyMode,
-        },
+        xproto::{ChangeWindowAttributesAux, ConnectionExt, EventMask, NotifyDetail, NotifyMode},
     },
 };
 

@@ -54,10 +54,8 @@ fn setup_x11(wm: &mut WM) {
     wm.conn
         .change_window_attributes(
             wm.screen.root,
-            &ChangeWindowAttributesAux::new().event_mask(
-                EventMask::SUBSTRUCTURE_REDIRECT
-                    | EventMask::SUBSTRUCTURE_NOTIFY
-            ),
+            &ChangeWindowAttributesAux::new()
+                .event_mask(EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY),
         )
         .unwrap()
         .check()
