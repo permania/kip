@@ -1,23 +1,7 @@
 use std::os::unix::net::UnixListener;
 
+use super::{FloatingDir, Message, Response};
 use crate::handler::wm::{WM, action::WMAction};
-
-enum Message {
-    Kill,
-    Focus { dir: u8, mode: u8 },
-    Switch { tag: u8 },
-    Follow { tag: u8 },
-    Layout { name: String },
-    RelLayout { prev: bool },
-}
-
-#[derive(Debug)]
-#[repr(u8)]
-pub enum Response {
-    Ok = 0x00,
-    Bad = 0x01,
-    NoLayout = 0x02,
-}
 
 pub fn open_socket() -> UnixListener {
     let socket_path = "/tmp/kipwm.sock";
@@ -56,6 +40,35 @@ fn interpret(msg: Message, wm: &WM) -> Result<WMAction, Response> {
             false => Ok(WMAction::NextLayout),
             true => Ok(WMAction::PrevLayout),
         },
+        Message::SetMax { max } => Ok(if max {
+	    // TODO: For now this is Nop because otherwise it would panic
+	    WMAction::Nop
+            // WMAction::MaxOn
+        } else {
+	    // TODO: For now this is Nop because otherwise it would panic
+	    WMAction::Nop
+            // WMAction::MaxOff
+        }),
+        Message::SetFloat { float } => Ok(if float {
+            WMAction::FloatingOn
+        } else {
+            WMAction::FloatingOff
+        }),
+	// TODO: For now this is Nop because otherwise it would panic
+        Message::ToggleMax => Ok(WMAction::Nop),
+        Message::ToggleFloat => {
+            if let Some(win) = wm.state.focused() {
+                Ok(if wm.state.floating_windows().contains_key(&win) {
+                    WMAction::FloatingOff
+                } else {
+                    WMAction::FloatingOn
+                })
+            } else {
+                Ok(WMAction::Nop)
+            }
+        }
+        Message::Move { dir, delta } => Ok(WMAction::Move(dir, delta)),
+        Message::Resize { dir, delta } => Ok(WMAction::Resize(dir, delta)),
     }
 }
 
@@ -102,6 +115,42 @@ fn decode(buf: &[u8]) -> Result<Message, Response> {
                 0x01u8 => Ok(Message::RelLayout { prev: true }),
                 _ => Err(Response::Bad),
             }
+        }
+
+        0x07 => {
+            let max_flag = buf.get(1).ok_or(Response::Bad)?;
+
+            match *max_flag {
+                0x00u8 => Ok(Message::SetMax { max: false }),
+                0x01u8 => Ok(Message::SetMax { max: true }),
+                _ => Err(Response::Bad),
+            }
+        }
+
+        0x08 => Ok(Message::ToggleMax),
+
+        0x09 => {
+            let float_flag = buf.get(1).ok_or(Response::Bad)?;
+
+            match *float_flag {
+                0x00u8 => Ok(Message::SetFloat { float: false }),
+                0x01u8 => Ok(Message::SetFloat { float: true }),
+                _ => Err(Response::Bad),
+            }
+        }
+
+        0x0a => Ok(Message::ToggleFloat),
+
+        0x0b => {
+            let dir = FloatingDir::try_from(*buf.get(1).ok_or(Response::Bad)?)?;
+            let delta = u16::from_le_bytes(buf.get(2..4).ok_or(Response::Bad)?.try_into().unwrap());
+            Ok(Message::Move { dir, delta })
+        }
+
+        0x0c => {
+            let dir = FloatingDir::try_from(*buf.get(1).ok_or(Response::Bad)?)?;
+            let delta = i16::from_le_bytes(buf.get(2..4).ok_or(Response::Bad)?.try_into().unwrap());
+            Ok(Message::Resize { dir, delta })
         }
 
         _ => Err(Response::Bad),

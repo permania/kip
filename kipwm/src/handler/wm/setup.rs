@@ -9,8 +9,7 @@ use x11rb::{
 use super::{WM, WMState};
 use crate::{
     config::{ksn_reader::load_config, layout::reader::load_layout_config},
-    handler::{event::event_loop, ewmh},
-    ipc,
+    handler::{event::event_loop, ewmh, wm::ipc},
 };
 
 pub fn run() {
@@ -40,14 +39,14 @@ fn setup_wm_struct<'a>(conn: &'a RustConnection, screen_num: usize) -> WM<'a> {
             screen: setup.roots[screen_num].clone(),
             state: wm_state,
             ignore_unmaps: HashSet::new(),
-            ignore_enter: false,
+            last_hovered: Default::default(),
             ipc_listener: ipc::open_socket(),
             layouts,
             config,
             atoms: ewmh::Atoms::new(conn),
         }
     } else {
-        todo!()
+        unimplemented!()
     }
 }
 
@@ -55,8 +54,10 @@ fn setup_x11(wm: &mut WM) {
     wm.conn
         .change_window_attributes(
             wm.screen.root,
-            &ChangeWindowAttributesAux::new()
-                .event_mask(EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY),
+            &ChangeWindowAttributesAux::new().event_mask(
+                EventMask::SUBSTRUCTURE_REDIRECT
+                    | EventMask::SUBSTRUCTURE_NOTIFY
+            ),
         )
         .unwrap()
         .check()

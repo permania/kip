@@ -6,7 +6,7 @@ use x11rb::{
 };
 
 use super::{
-    StrutPartial, WM,
+    FloatingDir, StrutPartial, WM,
     focus::{border_colors_for, is_mapped, set_border_colors, wrap_next, wrap_prev},
 };
 use crate::config::{
@@ -15,21 +15,24 @@ use crate::config::{
 };
 
 pub fn retile(wm: &mut WM) -> LayoutIntent {
-    let n = wm.state.windows().len() - wm.state.fullscreen_windows_tag().len();
-
     let all_windows = wm.state.windows().to_vec();
     let fullscreen = wm.state.fullscreen_windows_tag();
+    let floating = wm.state.floating_windows_tag();
+
     let windows: Vec<Window> = all_windows
         .iter()
-        .filter(|w| !fullscreen.contains(w))
+        .filter(|w| !fullscreen.contains(w) && !floating.contains_key(w))
         .copied()
         .collect();
+
+    let n = windows.len();
 
     if n == 0 {
         return LayoutIntent {
             mapped: vec![],
             unmapped: vec![],
             fullscreen,
+            floating,
         };
     }
 
@@ -81,6 +84,7 @@ pub fn retile(wm: &mut WM) -> LayoutIntent {
         mapped,
         unmapped,
         fullscreen,
+        floating,
     }
 }
 
@@ -107,6 +111,7 @@ pub fn map_intent(wm: &mut WM, intent: LayoutIntent) {
         if !is_mapped(wm, w) {
             wm.conn.map_window(w).unwrap();
         }
+
         configure_borderless(
             wm,
             w,
@@ -114,6 +119,25 @@ pub fn map_intent(wm: &mut WM, intent: LayoutIntent) {
             0,
             wm.screen.width_in_pixels as u32,
             wm.screen.height_in_pixels as u32,
+        );
+    }
+
+    for (w, r) in intent.floating {
+        if !is_mapped(wm, w) {
+            wm.conn.map_window(w).unwrap();
+        }
+
+        configure(wm, w, r.x, r.y, r.w, r.h);
+
+        let (inner, outer) = border_colors_for(wm, w);
+
+        set_border_colors(
+            wm,
+            w,
+            inner,
+            outer,
+            wm.config.border_weight_inner(),
+            wm.config.border_weight_outer(),
         );
     }
 
@@ -156,7 +180,6 @@ pub fn set_fullscreen(wm: &mut WM, window: Window, full: bool) {
     map_intent(wm, intent);
 }
 
-// TODO: add this next update
 #[allow(dead_code)]
 #[allow(unused_variables)]
 pub fn set_max(wm: &mut WM, window: Window, max: bool) {
@@ -200,6 +223,47 @@ fn configure(wm: &mut WM, window: Window, x: i32, y: i32, w: u32, h: u32) {
 
 fn configure_borderless(wm: &mut WM, window: Window, x: i32, y: i32, w: u32, h: u32) {
     configure_inner(wm, window, x, y, w, h, 0);
+}
+
+pub fn move_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: u16) {
+    if let Some(rect) = wm.state.floating_windows_mut().get_mut(&window) {
+        let delta = delta as i32;
+        match dir {
+            FloatingDir::Left => rect.x -= delta,
+            FloatingDir::Right => rect.x += delta,
+            FloatingDir::Up => rect.y -= delta,
+            FloatingDir::Down => rect.y += delta,
+        }
+    }
+
+    let intent = retile(wm);
+    map_intent(wm, intent);
+}
+
+pub fn resize_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: i16) {
+    let delta = delta as i32;
+    if let Some(rect) = wm.state.floating_windows_mut().get_mut(&window) {
+        match dir {
+            FloatingDir::Right => {
+                rect.w = (rect.w as i32 + delta).max(1) as u32;
+            }
+            FloatingDir::Left => {
+                let new_w = (rect.w as i32 + delta).max(1) as u32;
+                rect.x -= new_w as i32 - rect.w as i32;
+                rect.w = new_w;
+            }
+            FloatingDir::Down => {
+                rect.h = (rect.h as i32 + delta).max(1) as u32;
+            }
+            FloatingDir::Up => {
+                let new_h = (rect.h as i32 + delta).max(1) as u32;
+                rect.y -= new_h as i32 - rect.h as i32;
+                rect.h = new_h;
+            }
+        }
+    }
+    let intent = retile(wm);
+    map_intent(wm, intent);
 }
 
 pub fn read_struts(wm: &mut WM, window: Window) -> Option<StrutPartial> {

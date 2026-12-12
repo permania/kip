@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use x11rb::protocol::xproto::Window;
 
@@ -39,6 +39,7 @@ pub struct LayoutIntent {
     pub mapped: Vec<(Window, Rect)>,
     pub unmapped: Vec<Window>,
     pub fullscreen: HashSet<Window>,
+    pub floating: HashMap<Window, Rect>,
 }
 
 fn apply_inner_gap(a: &mut Rect, b: &mut Rect, dir: Dir, gap: u32) {

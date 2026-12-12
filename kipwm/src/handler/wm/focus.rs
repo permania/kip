@@ -1,8 +1,8 @@
 use x11rb::{
     connection::Connection,
     protocol::xproto::{
-        ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt, CreateGCAux,
-        InputFocus, MapState, Rectangle, StackMode, Window,
+        ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt,
+        CreateGCAux, InputFocus, MapState, Rectangle, StackMode, Window,
     },
 };
 
@@ -12,14 +12,12 @@ use super::{
 };
 use crate::config::ksn_reader::WMConfig;
 
-pub fn focus_and_warp(wm: &mut WM, window: Window) {
-    wm.ignore_enter = true;
-
-    focus_window(wm, window);
+pub fn focus_and_warp(wm: &mut WM, window: Window, raise: bool) {
+    focus_window(wm, window, raise);
     warp_to_window(wm, window);
 }
 
-pub fn focus_window(wm: &mut WM, window: Window) {
+pub fn focus_window(wm: &mut WM, window: Window, raise: bool) {
     let prev = wm.state.focused();
     wm.state.set_focused(Some(window));
 
@@ -46,12 +44,23 @@ pub fn focus_window(wm: &mut WM, window: Window) {
         wm.config.border_weight_outer(),
     );
 
-    wm.conn
-        .configure_window(
-            window,
-            &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
-        )
-        .unwrap();
+    if raise { // fixes the feedback loop bug with enternotify
+        wm.conn
+            .configure_window(
+                window,
+                &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+            )
+            .unwrap();
+    }
+
+    // for &floating_win in wm.state.floating_windows_tag().keys() {
+    //     wm.conn
+    //         .configure_window(
+    //             floating_win,
+    //             &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+    //         )
+    //         .unwrap();
+    // }
 
     wm.conn
         .set_input_focus(InputFocus::PARENT, window, x11rb::CURRENT_TIME)
@@ -197,7 +206,7 @@ pub fn switch_workspace(wm: &mut WM, idx: &usize) {
     map_intent(wm, intent);
 
     if let Some(win) = wm.state.focused() {
-        focus_and_warp(wm, win);
+        focus_and_warp(wm, win, true);
     }
 
     wm.conn

@@ -4,6 +4,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand, ValueEnum};
+use kipwm::wm::FloatingDir;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -44,15 +45,65 @@ enum Ops {
         op: LayoutOps,
     },
 
+    /// Request for the WM to maximize or reduce a window
+    Max {
+        #[clap(subcommand)]
+        op: MaxOps,
+    },
+
+    /// Request for the WM to float or un-float a window
+    Float {
+        #[clap(subcommand)]
+        op: FloatOps,
+    },
+
     /// Debug: Send a malformed command packet to test error handling
     Bad,
+}
+
+#[derive(Subcommand, Debug)]
+enum MaxOps {
+    /// Request for the WM to maximize or reduce a window
+    Set {
+        #[arg(action = clap::ArgAction::Set)]
+        max: bool,
+    },
+
+    /// Request for the WM to toggle a window's maximized state
+    Toggle,
+}
+
+#[derive(Subcommand, Debug)]
+enum FloatOps {
+    /// Request for the WM to float or un-float a window
+    Set {
+        #[arg(action = clap::ArgAction::Set)]
+        float: bool,
+    },
+
+    /// Request for the WM to toggle a window's floating state
+    Toggle,
+
+    /// Move a floating window
+    Move {
+        dir: FloatingDir,
+        delta: u16,
+    },
+
+    /// Resize a floating window
+    Resize {
+        dir: FloatingDir,
+
+	#[arg(allow_hyphen_values = true)]
+        delta: i16,
+    },
 }
 
 #[derive(Subcommand, Debug)]
 enum LayoutOps {
     /// Request for the WM to switch to a certain layout
     Set {
-        #[arg()]
+        #[arg(action = clap::ArgAction::Set)]
         name: String,
     },
 
@@ -102,6 +153,22 @@ fn main() {
                 }
             },
             Ops::Bad => res.push(0xFF),
+            Ops::Max { op } => match op {
+                MaxOps::Set { max } => res.extend([0x07, if max { 0x01 } else { 0x00 }]),
+                MaxOps::Toggle => res.extend([0x08]),
+            },
+            Ops::Float { op } => match op {
+                FloatOps::Set { float } => res.extend([0x09, if float { 0x01 } else { 0x00 }]),
+                FloatOps::Toggle => res.extend([0x0a]),
+                FloatOps::Move { dir, delta } => {
+                    res.extend([0x0b, dir as u8 /* (up, down, left, right) */]);
+                    res.extend_from_slice(&delta.to_le_bytes());
+                }
+		FloatOps::Resize { dir, delta } => {
+		    res.extend([0x0c, dir as u8]);
+		    res.extend_from_slice(&delta.to_le_bytes());
+		}
+            },
         }
         res
     };

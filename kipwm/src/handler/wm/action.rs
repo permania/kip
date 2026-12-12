@@ -1,11 +1,13 @@
 use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt, EventMask, Window};
 
 use super::{
-    WM,
+    FloatingDir, WM,
     focus::{focus_and_warp, focused_index, is_mapped, switch_workspace, wrap_next, wrap_prev},
-    layout::{map_intent, next_layout, prev_layout, retile, switch_layout},
+    layout::{
+        map_intent, move_floating, next_layout, prev_layout, resize_floating, retile, switch_layout,
+    },
 };
-use crate::handler::ewmh;
+use crate::{config::layout::rhai::Rect, handler::ewmh};
 
 #[derive(Debug, Clone)]
 pub enum WMAction {
@@ -19,6 +21,13 @@ pub enum WMAction {
     SwitchLayout(String),
     NextLayout,
     PrevLayout,
+    MaxOn,
+    MaxOff,
+    FloatingOn,
+    FloatingOff,
+    Move(FloatingDir, u16),
+    Resize(FloatingDir, i16),
+    Nop,
 }
 
 impl WMAction {
@@ -57,12 +66,9 @@ impl WMAction {
                         .copied()
                         .filter(|&w| is_mapped(wm, w))
                         .collect();
-                    if let Some(cur) = windows
-                        .iter()
-                        .position(|&w| w == wm.state.focused().unwrap())
-                    {
+                    if let Some(cur) = focused_index(wm).or(Some(0usize)) {
                         let next = windows[wrap_next(cur, windows.len())];
-                        focus_and_warp(wm, next);
+                        focus_and_warp(wm, next, true);
                     }
                 }
             }
@@ -75,14 +81,28 @@ impl WMAction {
                         .copied()
                         .filter(|&w| is_mapped(wm, w))
                         .collect();
-                    if let Some(cur) = windows
-                        .iter()
-                        .position(|&w| w == wm.state.focused().unwrap())
-                    {
-                        let next = windows[wrap_prev(cur, windows.len())];
-                        focus_and_warp(wm, next);
+                    if let Some(cur) = focused_index(wm).or_else(|| Some(windows.len() - 1)) {
+                        let prev = windows[wrap_prev(cur, windows.len())];
+                        focus_and_warp(wm, prev, true);
                     }
                 }
+
+                // if focused_index(wm).is_some() {
+                //     let windows: Vec<Window> = wm
+                //         .state
+                //         .windows()
+                //         .iter()
+                //         .copied()
+                //         .filter(|&w| is_mapped(wm, w))
+                //         .collect();
+                //     if let Some(cur) = windows
+                //         .iter()
+                //         .position(|&w| w == wm.state.focused().unwrap())
+                //     {
+                //         let next = windows[wrap_prev(cur, windows.len())];
+                //         focus_and_warp(wm, next);
+                //     }
+                // }
             }
             WMAction::SwapNext => {
                 if let Some(win) = wm.state.focused() {
@@ -109,7 +129,7 @@ impl WMAction {
                         map_intent(wm, intent);
 
                         if is_mapped(wm, win) {
-                            focus_and_warp(wm, win);
+                            focus_and_warp(wm, win, true);
                         }
                     }
                 }
@@ -138,7 +158,7 @@ impl WMAction {
                         map_intent(wm, intent);
 
                         if is_mapped(wm, win) {
-                            focus_and_warp(wm, win);
+                            focus_and_warp(wm, win, true);
                         }
                     }
                 }
@@ -173,6 +193,45 @@ impl WMAction {
             WMAction::PrevLayout => {
                 prev_layout(wm);
             }
+            WMAction::MaxOn => todo!(),
+            WMAction::MaxOff => todo!(),
+            WMAction::FloatingOn => {
+                if let Some(win) = wm.state.focused() {
+                    wm.state.floating_windows.insert(
+                        win,
+                        Rect {
+                            x: (wm.screen.width_in_pixels / 2) as i32 - 400,
+                            y: (wm.screen.height_in_pixels / 2) as i32 - 300,
+                            w: 800u32,
+                            h: 600u32,
+                        },
+                    );
+
+                    let intent = retile(wm);
+                    map_intent(wm, intent);
+                }
+            }
+            WMAction::FloatingOff => {
+                if let Some(win) = wm.state.focused() {
+                    wm.state.floating_windows.remove(&win);
+
+                    let intent = retile(wm);
+                    map_intent(wm, intent);
+                }
+            }
+            WMAction::Move(dir, delta) => {
+                if let Some(win) = wm.state.focused() {
+                    move_floating(wm, win, *dir, *delta)
+                }
+            }
+
+            WMAction::Resize(dir, delta) => {
+                if let Some(win) = wm.state.focused() {
+                    resize_floating(wm, win, *dir, *delta)
+                }
+            }
+
+            WMAction::Nop => (),
         }
     }
 }

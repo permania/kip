@@ -21,8 +21,54 @@ pub mod action;
 pub mod focus;
 pub mod layout;
 pub mod setup;
+pub mod ipc;
 
 type WindowSet = Vec<Window>;
+
+pub enum Message {
+    Kill,
+    Focus { dir: u8, mode: u8 },
+    Switch { tag: u8 },
+    Follow { tag: u8 },
+    Layout { name: String },
+    RelLayout { prev: bool },
+    SetMax { max: bool },
+    ToggleMax,
+    SetFloat { float: bool },
+    ToggleFloat,
+    Move { dir: FloatingDir, delta: u16 },
+    Resize { dir: FloatingDir, delta: i16 }
+}
+
+#[derive(Debug)]
+#[repr(u8)]
+pub enum Response {
+    Ok = 0x00,
+    Bad = 0x01,
+    NoLayout = 0x02,
+}
+
+#[derive(clap::ValueEnum, Debug, Clone, Copy)]
+pub enum FloatingDir {
+    Up = 0x00,
+    Down = 0x01,
+    Left = 0x02,
+    Right = 0x03,
+}
+
+impl TryFrom<u8> for FloatingDir {
+    type Error = Response;
+
+    fn try_from(byte: u8) -> Result<Self, Self::Error> {
+        match byte {
+            0x00 => Ok(FloatingDir::Up),
+            0x01 => Ok(FloatingDir::Down),
+            0x02 => Ok(FloatingDir::Left),
+            0x03 => Ok(FloatingDir::Right),
+            _ => Err(Response::Bad),
+        }
+    }
+}
 
 #[derive(Default)]
 pub struct Tag {
@@ -64,7 +110,7 @@ pub struct WM<'a> {
     pub screen: Screen,
     pub state: WMState,
     pub ignore_unmaps: HashSet<Window>,
-    pub ignore_enter: bool,
+    pub last_hovered: Option<Window>,
     pub ipc_listener: UnixListener,
     pub layouts: IndexMap<String, LayoutEntry>,
     pub config: Config,
@@ -74,6 +120,7 @@ pub struct WM<'a> {
 pub struct WMState {
     pub tags: [Tag; 8],
     pub fullscreen_windows: HashSet<Window>,
+    pub floating_windows: HashMap<Window, Rect>,
     pub active_struts: HashMap<Window, StrutPartial>,
     pub active_tag: usize,
     pub active_layout: String,
@@ -102,6 +149,7 @@ impl WMState {
         Self {
             tags: Default::default(),
             fullscreen_windows: Default::default(),
+            floating_windows: Default::default(),
             active_struts: Default::default(),
             active_tag: 0,
             active_layout: String::new(),
@@ -130,6 +178,22 @@ impl WMState {
         &mut self.fullscreen_windows
     }
 
+    pub fn floating_windows(&self) -> &HashMap<Window, Rect> {
+        &self.floating_windows
+    }
+
+    pub fn floating_windows_tag(&self) -> HashMap<Window, Rect> {
+        self.floating_windows
+            .iter()
+            .filter(|(w, _)| self.windows().contains(w))
+            .map(|(&w, &rect)| (w, rect))
+            .collect::<HashMap<Window, Rect>>()
+    }
+
+    pub fn floating_windows_mut(&mut self) -> &mut HashMap<Window, Rect> {
+        &mut self.floating_windows
+    }
+
     pub fn windows_mut(&mut self) -> &mut WindowSet {
         &mut self.tags[self.active_tag].windows
     }
@@ -145,6 +209,7 @@ impl WMState {
     pub fn remove_window_everywhere(&mut self, window: Window) {
         _ = self.active_struts.remove(&window);
         self.fullscreen_windows_mut().retain(|&w| w != window);
+        self.floating_windows_mut().retain(|&k, _| k != window);
         for tag in self.tags.iter_mut() {
             tag.windows.retain(|&w| w != window);
         }

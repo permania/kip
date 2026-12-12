@@ -1,8 +1,6 @@
-mod config;
-mod handler;
-mod ipc;
+#![warn(clippy::todo)]
 
-use handler::wm;
+use kipwm::wm;
 
 fn main() {
     unsafe {

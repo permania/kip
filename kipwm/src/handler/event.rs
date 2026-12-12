@@ -12,19 +12,22 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        xproto::{ChangeWindowAttributesAux, ConnectionExt, EventMask, NotifyDetail, NotifyMode},
+        xproto::{
+            ChangeWindowAttributesAux, ConnectionExt, EventMask,
+            NotifyDetail, NotifyMode,
+        },
     },
 };
 
 use super::{
     ewmh,
     wm::{
-        WM,
+        Response, WM,
         focus::{focus_and_warp, focus_window, is_mapped},
+        ipc,
         layout::{map_intent, read_struts, retile, set_fullscreen},
     },
 };
-use crate::ipc::{self, Response};
 
 pub fn event_loop(wm: &mut WM) {
     let epoll = Epoll::new(EpollCreateFlags::empty()).expect("failed to create epoll");
@@ -90,6 +93,8 @@ pub fn event_loop(wm: &mut WM) {
                             window,
                             &ChangeWindowAttributesAux::new().event_mask(EventMask::ENTER_WINDOW),
                         )
+                        .unwrap()
+                        .check()
                         .unwrap();
 
                     let prev_focused = wm.state.focused();
@@ -98,9 +103,9 @@ pub fn event_loop(wm: &mut WM) {
                     map_intent(wm, intent);
 
                     if is_mapped(wm, window) {
-                        focus_and_warp(wm, window);
+                        focus_and_warp(wm, window, true);
                     } else if let Some(p) = prev_focused {
-                        focus_and_warp(wm, p);
+                        focus_and_warp(wm, p, true);
                     }
 
                     wm.conn.flush().unwrap();
@@ -133,7 +138,7 @@ pub fn event_loop(wm: &mut WM) {
                             .or_else(|| wm.state.windows().last().copied());
 
                         if let Some(next) = next {
-                            focus_and_warp(wm, next);
+                            focus_and_warp(wm, next, true);
                         } else {
                             wm.state.set_focused(None);
                         }
@@ -151,10 +156,8 @@ pub fn event_loop(wm: &mut WM) {
                     map_intent(wm, intent);
                 }
                 Event::EnterNotify(e) => {
-                    if wm.ignore_enter {
-                        wm.ignore_enter = false;
-                    } else if e.mode == NotifyMode::NORMAL && e.detail != NotifyDetail::INFERIOR {
-                        focus_window(wm, e.event);
+                    if e.mode == NotifyMode::NORMAL && e.detail != NotifyDetail::INFERIOR {
+                        focus_window(wm, e.event, false);
                         wm.conn.flush().unwrap();
                     }
                 }
