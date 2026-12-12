@@ -29,6 +29,23 @@ base:
     s-O /home/corn/documents/git/kip/target/debug/kipc tag -f 6 
     s-P /home/corn/documents/git/kip/target/debug/kipc tag -f 7 
 
+    s-v /home/corn/documents/git/kip/target/debug/kipc float toggle
+
+    s-H /home/corn/documents/git/kip/target/debug/kipc float move left 50
+    s-J /home/corn/documents/git/kip/target/debug/kipc float move down 50
+    s-K /home/corn/documents/git/kip/target/debug/kipc float move up 50
+    s-L /home/corn/documents/git/kip/target/debug/kipc float move right 50
+
+    s-M-H /home/corn/documents/git/kip/target/debug/kipc float resize left 50
+    s-M-J /home/corn/documents/git/kip/target/debug/kipc float resize down 50
+    s-M-K /home/corn/documents/git/kip/target/debug/kipc float resize up 50
+    s-M-L /home/corn/documents/git/kip/target/debug/kipc float resize right 50
+
+    s-M-l /home/corn/documents/git/kip/target/debug/kipc float resize left -50
+    s-M-h /home/corn/documents/git/kip/target/debug/kipc float resize right -50
+    s-M-j /home/corn/documents/git/kip/target/debug/kipc float resize up -50
+    s-M-k /home/corn/documents/git/kip/target/debug/kipc float resize down -50
+
     s-r ?run
     s-w !wm
 

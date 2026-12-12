@@ -3,12 +3,12 @@ layouts:
     ratio ratiotile
 
 border:
-    active_color_inner #a4b887ff
-    active_color_outer #a4b887ff
+    active_color_inner #d2c27fff
+    active_color_outer #1c1e26
     inactive_color_inner #a4b887ff
-    inactive_color_outer #444444ff
+    inactive_color_outer #1c1e26
     weight_inner 2
-    weight_outer 2
+    weight_outer 3
 
 gaps:
     inner 8
@@ -16,4 +16,4 @@ gaps:
 
 autostart:
     +alacritty
-    +nitrogen --restore
+    +exec ~/.fehbg
