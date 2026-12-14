@@ -1,6 +1,0 @@
-- [3/4] choose floating geometry
-  - [X] preserved geometry
-  - [X] 800x600
-  - [X] requested geometry
-  - [ ] float fixed-size windows (min == max)
-- [X] auto float windows that want that

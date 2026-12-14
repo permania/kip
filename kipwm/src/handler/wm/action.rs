@@ -68,7 +68,7 @@ impl WMAction {
                         .collect();
                     if let Some(cur) = focused_index(wm).or(Some(0usize)) {
                         let next = windows[wrap_next(cur, windows.len())];
-                        focus_and_warp(wm, next, true);
+                        focus_and_warp(wm, next);
                     }
                 }
             }
@@ -83,7 +83,7 @@ impl WMAction {
                         .collect();
                     if let Some(cur) = focused_index(wm).or_else(|| Some(windows.len() - 1)) {
                         let prev = windows[wrap_prev(cur, windows.len())];
-                        focus_and_warp(wm, prev, true);
+                        focus_and_warp(wm, prev);
                     }
                 }
             }
@@ -112,7 +112,7 @@ impl WMAction {
                         map_intent(wm, intent);
 
                         if is_mapped(wm, win) {
-                            focus_and_warp(wm, win, true);
+                            focus_and_warp(wm, win);
                         }
                     }
                 }
@@ -141,27 +141,50 @@ impl WMAction {
                         map_intent(wm, intent);
 
                         if is_mapped(wm, win) {
-                            focus_and_warp(wm, win, true);
+                            focus_and_warp(wm, win);
                         }
                     }
                 }
             }
             WMAction::TagSwitch(idx) => {
-                switch_workspace(wm, idx);
+                if *idx == wm.state.active_tag {
+                    return;
+                }
+
+                switch_workspace(wm, *idx);
+
+                if wm.state.focused().is_none() {
+                    if let Some(w) = wm.state.windows().last().copied() {
+                        focus_and_warp(wm, w);
+                    }
+                }
             }
             WMAction::TagWindowSwitch(idx) => {
+                if *idx == wm.state.active_tag {
+                    return;
+                }
+
                 if let Some(win) = wm.state.focused()
                     && wm.state.windows().contains(&win)
                 {
+                    dbg!("TAG:", win);
+
+                    wm.ignore_unmaps.insert(win);
+                    wm.state.remove_window_in_tag(win);
                     wm.state.set_focused(wm.state.windows().last().copied());
-                    wm.state.remove_window_everywhere(win);
                     wm.conn
                         .clear_area(false, wm.screen.root, 0, 0, 0, 0)
                         .unwrap();
 
                     wm.state.window_to_tag(win, *idx);
 
-                    switch_workspace(wm, idx);
+                    switch_workspace(wm, *idx);
+
+                    if wm.state.windows().contains(&win) {
+                        focus_and_warp(wm, win);
+                    } else if let Some(w) = wm.state.windows().last().copied() {
+                        focus_and_warp(wm, w);
+                    }
                 }
             }
             WMAction::SwitchLayout(name) => {

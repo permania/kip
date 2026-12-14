@@ -9,10 +9,13 @@ use super::{
     FloatingDir, StrutPartial, WM,
     focus::{border_colors_for, is_mapped, set_border_colors, wrap_next, wrap_prev},
 };
-use crate::{config::{
-    ksn_reader::WMConfig,
-    layout::rhai::{LayoutIntent, Rect, WMSlot},
-}, wm::focus::warp_to_window};
+use crate::{
+    config::{
+        ksn_reader::WMConfig,
+        layout::rhai::{LayoutIntent, Rect, WMSlot},
+    },
+    wm::focus::warp_to_window,
+};
 
 pub fn retile(wm: &mut WM) -> LayoutIntent {
     let all_windows = wm.state.windows().to_vec();
@@ -221,6 +224,8 @@ fn configure_borderless(wm: &mut WM, window: Window, x: i32, y: i32, w: u32, h: 
 }
 
 pub fn move_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: u16) {
+    if !wm.state.floating_windows.contains_key(&window) { return }
+
     if let Some(rect) = wm.state.floating_windows_mut().get_mut(&window) {
         let delta = delta as i32;
         match dir {

@@ -12,12 +12,12 @@ use super::{
 };
 use crate::config::ksn_reader::WMConfig;
 
-pub fn focus_and_warp(wm: &mut WM, window: Window, raise: bool) {
-    focus_window(wm, window, raise);
+pub fn focus_and_warp(wm: &mut WM, window: Window) {
     warp_to_window(wm, window);
+    focus_window(wm, window);
 }
 
-pub fn focus_window(wm: &mut WM, window: Window, raise: bool) {
+pub fn focus_window(wm: &mut WM, window: Window) {
     let prev = wm.state.focused();
     wm.state.set_focused(Some(window));
 
@@ -44,24 +44,39 @@ pub fn focus_window(wm: &mut WM, window: Window, raise: bool) {
         wm.config.border_weight_outer(),
     );
 
-    if raise {
-        // fixes the feedback loop bug with enternotify
+    let mut order = wm
+        .conn
+        .query_tree(wm.screen.root)
+        .unwrap()
+        .reply()
+        .unwrap()
+        .children;
+    let current = order
+        .iter()
+        .position(|&w| w == window)
+        .expect("finding position of a window that we're operating on shouldn't be false");
+
+    order[current..].rotate_left(1);
+    order.sort_by_key(|w| wm.state.floating_windows.contains_key(w));
+
+    let stack_order = order.into_iter().rev().collect::<Vec<_>>();
+
+    // This is a reimplementation of XRestackWindows.
+    // See https://stackoverflow.com/questions/60612753/how-to-restack-all-windows-properly-in-xcb-like-xrestackwindows-in-xlib
+    // Reply by Uli Schlachter shows implementation and explains the function.
+    //
+    // Reason: Stacking from bottom to top causes intermediate states to send EnterNotify events
+    // which can call this function again and create a loop.
+    for pair in stack_order.windows(2) {
         wm.conn
             .configure_window(
-                window,
-                &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+                pair[1],
+                &ConfigureWindowAux::new()
+                    .sibling(pair[0])
+                    .stack_mode(StackMode::BELOW),
             )
             .unwrap();
     }
-
-    // for &floating_win in wm.state.floating_windows_tag().keys() {
-    //     wm.conn
-    //         .configure_window(
-    //             floating_win,
-    //             &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
-    //         )
-    //         .unwrap();
-    // }
 
     wm.conn
         .set_input_focus(InputFocus::PARENT, window, x11rb::CURRENT_TIME)
@@ -72,6 +87,8 @@ pub fn warp_to_window(wm: &mut WM, window: Window) {
     if let Ok(geom) = wm.conn.get_geometry(window).unwrap().reply() {
         let cx = geom.x + (geom.width / 2) as i16;
         let cy = geom.y + (geom.height / 2) as i16;
+
+        wm.state.warp_pos = Some((cx, cy));
 
         wm.conn
             .warp_pointer(x11rb::NONE, wm.screen.root, 0, 0, 0, 0, cx, cy)
@@ -87,10 +104,10 @@ pub fn set_border_colors(
     border_inner: u16,
     border_outer: u16,
 ) {
-    /* pixmaps have super annoying wrapping behavior,
-    the top left corner of window content is also
-    the bottom right corner of the pixmap,
-    hence the funky workaround here */
+    // pixmaps have super annoying wrapping behavior,
+    // the top left corner of window content is also
+    // the bottom right corner of the pixmap,
+    // hence the funky workaround here
 
     let border_total: u16 = border_inner + border_outer;
 
@@ -176,38 +193,20 @@ pub fn set_border_colors(
     wm.conn.flush().unwrap();
 }
 
-pub fn switch_workspace(wm: &mut WM, idx: &usize) {
-    if *idx == wm.state.active_tag {
-        return;
-    }
-
+pub fn switch_workspace(wm: &mut WM, idx: usize) {
     for &win in wm.state.windows() {
         wm.ignore_unmaps.insert(win);
         wm.conn.unmap_window(win).unwrap();
     }
 
-    wm.state.active_tag = *idx;
+    wm.state.active_tag = idx;
 
     let intent = retile(wm);
-
-    if wm.state.focused().is_some() {
-        if !intent
-            .mapped
-            .iter()
-            .map(|p| p.0)
-            .collect::<Vec<u32>>()
-            .contains(&wm.state.focused().expect("this should be infallible"))
-        {
-            wm.state.set_focused(intent.mapped.last().map(|a| a.0));
-        }
-    } else {
-        wm.state.set_focused(wm.state.windows().last().copied());
-    }
 
     map_intent(wm, intent);
 
     if let Some(win) = wm.state.focused() {
-        focus_and_warp(wm, win, true);
+        focus_and_warp(wm, win);
     }
 
     wm.conn

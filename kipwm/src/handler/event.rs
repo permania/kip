@@ -14,7 +14,7 @@ use x11rb::{
         Event,
         xproto::{
             ChangeWindowAttributesAux, ConfigWindow, ConfigureRequestEvent, ConnectionExt,
-            EventMask, NotifyDetail, NotifyMode,
+            EnterNotifyEvent, EventMask, NotifyDetail, NotifyMode,
         },
     },
 };
@@ -122,9 +122,9 @@ pub fn event_loop(wm: &mut WM) {
                     map_intent(wm, intent);
 
                     if is_mapped(wm, window) {
-                        focus_and_warp(wm, window, true);
+                        focus_and_warp(wm, window);
                     } else if let Some(p) = prev_focused {
-                        focus_and_warp(wm, p, true);
+                        focus_and_warp(wm, p);
                     }
 
                     wm.conn.flush().unwrap();
@@ -157,7 +157,7 @@ pub fn event_loop(wm: &mut WM) {
                             .or_else(|| wm.state.windows().last().copied());
 
                         if let Some(next) = next {
-                            focus_and_warp(wm, next, true);
+                            focus_and_warp(wm, next);
                         } else {
                             wm.state.set_focused(None);
                         }
@@ -239,8 +239,15 @@ pub fn event_loop(wm: &mut WM) {
                     map_intent(wm, intent);
                 }
                 Event::EnterNotify(e) => {
+                    if let Some(pair) = wm.state.warp_pos {
+                        if (e.root_x, e.root_y) == pair {
+                            wm.state.warp_pos = None;
+                            continue;
+                        }
+                    }
+
                     if e.mode == NotifyMode::NORMAL && e.detail != NotifyDetail::INFERIOR {
-                        focus_window(wm, e.event, false);
+                        focus_window(wm, e.event);
                         wm.conn.flush().unwrap();
                     }
                 }

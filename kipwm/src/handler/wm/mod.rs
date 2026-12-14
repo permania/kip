@@ -110,7 +110,6 @@ pub struct WM<'a> {
     pub screen: Screen,
     pub state: WMState,
     pub ignore_unmaps: HashSet<Window>,
-    pub last_hovered: Option<Window>,
     pub ipc_listener: UnixListener,
     pub layouts: IndexMap<String, LayoutEntry>,
     pub config: Config,
@@ -125,6 +124,7 @@ pub struct WMState {
     pub active_struts: HashMap<Window, StrutPartial>,
     pub active_tag: usize,
     pub active_layout: String,
+    pub warp_pos: Option<(i16, i16)>,
     pub engine: Engine,
     pub layout_ast: AST,
 }
@@ -155,6 +155,7 @@ impl WMState {
             active_struts: Default::default(),
             active_tag: 0,
             active_layout: String::new(),
+            warp_pos: None,
             engine,
             layout_ast: default_ast,
         }
@@ -209,13 +210,22 @@ impl WMState {
     }
 
     pub fn remove_window_everywhere(&mut self, window: Window) {
+	dbg!(window);
+
         _ = self.active_struts.remove(&window);
         _ = self.floating_rects_saved.remove(&window);
         self.fullscreen_windows_mut().retain(|&w| w != window);
         self.floating_windows_mut().retain(|&k, _| k != window);
         for tag in self.tags.iter_mut() {
             tag.windows.retain(|&w| w != window);
+	    if let Some(w) = tag.focused && w == window {
+		tag.focused = None;
+	    }
         }
+    }
+
+    pub fn remove_window_in_tag(&mut self, window: Window) {
+	self.windows_mut().retain(|&w| w != window);
     }
 
     pub fn focused(&self) -> Option<Window> {
