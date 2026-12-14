@@ -155,9 +155,9 @@ impl WMAction {
                     return;
                 }
 
-                switch_workspace(wm, *idx);
-
                 with_no_enter_mask(wm, |wm| {
+                    switch_workspace(wm, *idx);
+
                     if wm.state.focused().is_none() {
                         if let Some(w) = wm.state.windows().last().copied() {
                             focus_and_warp(wm, w);
@@ -184,9 +184,9 @@ impl WMAction {
 
                     wm.state.window_to_tag(win, *idx);
 
-                    switch_workspace(wm, *idx);
-
                     with_no_enter_mask(wm, |wm| {
+                        switch_workspace(wm, *idx);
+
                         if wm.state.windows().contains(&win) {
                             focus_and_warp(wm, win);
                         } else if let Some(w) = wm.state.windows().last().copied() {

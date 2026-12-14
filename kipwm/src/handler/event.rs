@@ -118,10 +118,10 @@ pub fn event_loop(wm: &mut WM) {
 
                     let prev_focused = wm.state.focused();
 
-                    let intent = retile(wm);
-                    map_intent(wm, intent);
-
                     with_no_enter_mask(wm, |wm| {
+                        let intent = retile(wm);
+                        map_intent(wm, intent);
+
                         if is_mapped(wm, window) {
                             focus_and_warp(wm, window);
                         } else if let Some(p) = prev_focused {
@@ -145,10 +145,10 @@ pub fn event_loop(wm: &mut WM) {
 
                     wm.state.remove_window_everywhere(e.window);
 
-                    let intent = retile(wm);
-                    map_intent(wm, intent);
-
                     with_no_enter_mask(wm, |wm| {
+                        let intent = retile(wm);
+                        map_intent(wm, intent);
+
                         if was_focused {
                             let next = killed_idx
                                 .and_then(|idx| {
