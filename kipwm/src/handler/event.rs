@@ -1,5 +1,5 @@
 use std::{
-    io::{self, ErrorKind::NetworkUnreachable, Read, Write},
+    io::{self, Read, Write},
     os::fd::AsFd,
 };
 
@@ -14,7 +14,7 @@ use x11rb::{
         Event,
         xproto::{
             ChangeWindowAttributesAux, ConfigWindow, ConfigureRequestEvent, ConnectionExt,
-            EnterNotifyEvent, EventMask, NotifyDetail, NotifyMode,
+            EventMask, NotifyDetail, NotifyMode,
         },
     },
 };
@@ -28,7 +28,7 @@ use super::{
         layout::{map_intent, read_struts, retile, set_fullscreen},
     },
 };
-use crate::{config::layout::rhai::Rect, wm::focus::{disable_enter_event_mask, enable_enter_event_mask}};
+use crate::{config::layout::rhai::Rect, wm::focus::with_no_enter_mask};
 
 pub fn event_loop(wm: &mut WM) {
     let epoll = Epoll::new(EpollCreateFlags::empty()).expect("failed to create epoll");
@@ -121,11 +121,13 @@ pub fn event_loop(wm: &mut WM) {
                     let intent = retile(wm);
                     map_intent(wm, intent);
 
-                    if is_mapped(wm, window) {
-                        focus_and_warp(wm, window);
-                    } else if let Some(p) = prev_focused {
-                        focus_and_warp(wm, p);
-                    }
+                    with_no_enter_mask(wm, |wm| {
+                        if is_mapped(wm, window) {
+                            focus_and_warp(wm, window);
+                        } else if let Some(p) = prev_focused {
+                            focus_and_warp(wm, p);
+                        }
+                    });
 
                     wm.conn.flush().unwrap();
                 }
@@ -138,8 +140,6 @@ pub fn event_loop(wm: &mut WM) {
                         continue;
                     }
 
-		    disable_enter_event_mask(wm);
-
                     let was_focused = wm.state.focused() == Some(e.window);
                     let killed_idx = wm.state.windows().iter().position(|&w| w == e.window);
 
@@ -148,24 +148,24 @@ pub fn event_loop(wm: &mut WM) {
                     let intent = retile(wm);
                     map_intent(wm, intent);
 
-                    if was_focused {
-                        let next = killed_idx
-                            .and_then(|idx| {
-                                let windows = wm.state.windows();
-                                windows.get(idx).copied().or_else(|| {
-                                    idx.checked_sub(1).and_then(|i| windows.get(i).copied())
+                    with_no_enter_mask(wm, |wm| {
+                        if was_focused {
+                            let next = killed_idx
+                                .and_then(|idx| {
+                                    let windows = wm.state.windows();
+                                    windows.get(idx).copied().or_else(|| {
+                                        idx.checked_sub(1).and_then(|i| windows.get(i).copied())
+                                    })
                                 })
-                            })
-                            .or_else(|| wm.state.windows().last().copied());
+                                .or_else(|| wm.state.windows().last().copied());
 
-                        if let Some(next) = next {
-                            focus_and_warp(wm, next);
-                        } else {
-                            wm.state.set_focused(None);
+                            if let Some(next) = next {
+                                focus_and_warp(wm, next);
+                            } else {
+                                wm.state.set_focused(None);
+                            }
                         }
-                    }
-
-		    enable_enter_event_mask(wm);
+                    });
 
                     wm.conn
                         .clear_area(false, wm.screen.root, 0, 0, 0, 0)

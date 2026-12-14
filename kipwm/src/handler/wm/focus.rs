@@ -12,7 +12,7 @@ use super::{
 };
 use crate::config::ksn_reader::WMConfig;
 
-pub fn disable_enter_event_mask(wm: &mut WM) {
+fn disable_enter_event_mask(wm: &mut WM) {
     for &w in wm.state.windows() {
         _ = wm.conn.change_window_attributes(
             w,
@@ -21,13 +21,22 @@ pub fn disable_enter_event_mask(wm: &mut WM) {
     }
 }
 
-pub fn enable_enter_event_mask(wm: &mut WM) {
+fn enable_enter_event_mask(wm: &mut WM) {
     for &w in wm.state.windows() {
         _ = wm.conn.change_window_attributes(
             w,
             &ChangeWindowAttributesAux::new().event_mask(EventMask::ENTER_WINDOW),
         );
     }
+}
+
+pub fn with_no_enter_mask<F>(wm: &mut WM, block: F)
+where
+    F: FnOnce(&mut WM),
+{
+    disable_enter_event_mask(wm);
+    block(wm);
+    enable_enter_event_mask(wm);
 }
 
 pub fn focus_and_warp(wm: &mut WM, window: Window) {
