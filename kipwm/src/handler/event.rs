@@ -1,5 +1,5 @@
 use std::{
-    io::{self, Read, Write},
+    io::{self, ErrorKind::NetworkUnreachable, Read, Write},
     os::fd::AsFd,
 };
 
@@ -28,7 +28,7 @@ use super::{
         layout::{map_intent, read_struts, retile, set_fullscreen},
     },
 };
-use crate::config::layout::rhai::Rect;
+use crate::{config::layout::rhai::Rect, wm::focus::{disable_enter_event_mask, enable_enter_event_mask}};
 
 pub fn event_loop(wm: &mut WM) {
     let epoll = Epoll::new(EpollCreateFlags::empty()).expect("failed to create epoll");
@@ -138,6 +138,8 @@ pub fn event_loop(wm: &mut WM) {
                         continue;
                     }
 
+		    disable_enter_event_mask(wm);
+
                     let was_focused = wm.state.focused() == Some(e.window);
                     let killed_idx = wm.state.windows().iter().position(|&w| w == e.window);
 
@@ -162,6 +164,8 @@ pub fn event_loop(wm: &mut WM) {
                             wm.state.set_focused(None);
                         }
                     }
+
+		    enable_enter_event_mask(wm);
 
                     wm.conn
                         .clear_area(false, wm.screen.root, 0, 0, 0, 0)
@@ -239,13 +243,6 @@ pub fn event_loop(wm: &mut WM) {
                     map_intent(wm, intent);
                 }
                 Event::EnterNotify(e) => {
-                    if let Some(pair) = wm.state.warp_pos {
-                        if (e.root_x, e.root_y) == pair {
-                            wm.state.warp_pos = None;
-                            continue;
-                        }
-                    }
-
                     if e.mode == NotifyMode::NORMAL && e.detail != NotifyDetail::INFERIOR {
                         focus_window(wm, e.event);
                         wm.conn.flush().unwrap();

@@ -7,7 +7,7 @@ use super::{
         map_intent, move_floating, next_layout, prev_layout, resize_floating, retile, switch_layout,
     },
 };
-use crate::{config::layout::rhai::Rect, handler::ewmh};
+use crate::{config::layout::rhai::Rect, handler::ewmh, wm::focus::{disable_enter_event_mask, enable_enter_event_mask}};
 
 #[derive(Debug, Clone)]
 pub enum WMAction {
@@ -58,6 +58,7 @@ impl WMAction {
                 }
             }
             WMAction::FocusNext => {
+		disable_enter_event_mask(wm);
                 if focused_index(wm).is_some() {
                     let windows: Vec<Window> = wm
                         .state
@@ -71,8 +72,10 @@ impl WMAction {
                         focus_and_warp(wm, next);
                     }
                 }
+		enable_enter_event_mask(wm);
             }
             WMAction::FocusPrevious => {
+		disable_enter_event_mask(wm);
                 if focused_index(wm).is_some() {
                     let windows: Vec<Window> = wm
                         .state
@@ -86,6 +89,7 @@ impl WMAction {
                         focus_and_warp(wm, prev);
                     }
                 }
+		enable_enter_event_mask(wm);
             }
             WMAction::SwapNext => {
                 if let Some(win) = wm.state.focused() {
@@ -153,16 +157,21 @@ impl WMAction {
 
                 switch_workspace(wm, *idx);
 
+		disable_enter_event_mask(wm);
+
                 if wm.state.focused().is_none() {
                     if let Some(w) = wm.state.windows().last().copied() {
                         focus_and_warp(wm, w);
                     }
                 }
+
+		enable_enter_event_mask(wm);
             }
             WMAction::TagWindowSwitch(idx) => {
                 if *idx == wm.state.active_tag {
                     return;
                 }
+
 
                 if let Some(win) = wm.state.focused()
                     && wm.state.windows().contains(&win)
@@ -180,12 +189,16 @@ impl WMAction {
 
                     switch_workspace(wm, *idx);
 
+		    disable_enter_event_mask(wm);
+
                     if wm.state.windows().contains(&win) {
                         focus_and_warp(wm, win);
                     } else if let Some(w) = wm.state.windows().last().copied() {
                         focus_and_warp(wm, w);
                     }
                 }
+
+		enable_enter_event_mask(wm);
             }
             WMAction::SwitchLayout(name) => {
                 eprintln!("SWITCH_LAYOUT HIT: {name}");

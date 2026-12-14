@@ -2,7 +2,7 @@ use x11rb::{
     connection::Connection,
     protocol::xproto::{
         ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt, CreateGCAux,
-        InputFocus, MapState, Rectangle, StackMode, Window,
+        EventMask, InputFocus, MapState, Rectangle, StackMode, Window,
     },
 };
 
@@ -11,6 +11,24 @@ use super::{
     layout::{map_intent, retile},
 };
 use crate::config::ksn_reader::WMConfig;
+
+pub fn disable_enter_event_mask(wm: &mut WM) {
+    for &w in wm.state.windows() {
+        _ = wm.conn.change_window_attributes(
+            w,
+            &ChangeWindowAttributesAux::new().event_mask(EventMask::NO_EVENT),
+        );
+    }
+}
+
+pub fn enable_enter_event_mask(wm: &mut WM) {
+    for &w in wm.state.windows() {
+        _ = wm.conn.change_window_attributes(
+            w,
+            &ChangeWindowAttributesAux::new().event_mask(EventMask::ENTER_WINDOW),
+        );
+    }
+}
 
 pub fn focus_and_warp(wm: &mut WM, window: Window) {
     warp_to_window(wm, window);
@@ -67,6 +85,10 @@ pub fn focus_window(wm: &mut WM, window: Window) {
     //
     // Reason: Stacking from bottom to top causes intermediate states to send EnterNotify events
     // which can call this function again and create a loop.
+    //
+    // Addendum: The fix involving disabling EnterNotify during certain operations (see
+    // disable_enter_event_mask) makes this less necessary, but it's still the canonical way to
+    // reorder windows in X11.
     for pair in stack_order.windows(2) {
         wm.conn
             .configure_window(
