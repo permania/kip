@@ -7,7 +7,11 @@ use super::{
         map_intent, move_floating, next_layout, prev_layout, resize_floating, retile, switch_layout,
     },
 };
-use crate::{config::layout::rhai::Rect, handler::ewmh, wm::focus::{focus_window, with_no_enter_mask}};
+use crate::{
+    config::layout::rhai::Rect,
+    handler::ewmh,
+    wm::focus::{focus_window, with_no_enter_mask},
+};
 
 #[derive(Debug, Clone)]
 pub enum WMAction {
@@ -161,6 +165,8 @@ impl WMAction {
                     if wm.state.focused().is_none() {
                         if let Some(w) = wm.state.windows().last().copied() {
                             focus_and_warp(wm, w);
+                        } else {
+			    focus_window(wm, None);
                         }
                     }
                 });
@@ -177,7 +183,7 @@ impl WMAction {
 
                     wm.ignore_unmaps.insert(win);
                     wm.state.remove_window_in_tag(win);
-		    focus_window(wm, wm.state.windows().last().copied());
+                    focus_window(wm, wm.state.windows().last().copied());
                     wm.conn
                         .clear_area(false, wm.screen.root, 0, 0, 0, 0)
                         .unwrap();
