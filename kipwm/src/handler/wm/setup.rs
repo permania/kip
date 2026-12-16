@@ -182,6 +182,29 @@ fn setup_x11(wm: &mut WM) {
         .check()
         .unwrap();
 
+    wm.conn
+        .change_property32(
+            PropMode::REPLACE,
+            wm.screen.root,
+            wm.atoms._net_supported,
+            AtomEnum::ATOM,
+            &[
+                wm.atoms._net_supporting_wm_check,
+                wm.atoms._net_wm_name,
+                wm.atoms._net_number_of_desktops,
+                wm.atoms._net_current_desktop,
+                wm.atoms._net_desktop_names,
+                wm.atoms._net_wm_strut,
+                wm.atoms._net_wm_strut_partial,
+                wm.atoms._net_wm_state,
+                wm.atoms._net_wm_state_fullscreen,
+                wm.atoms._net_wm_window_type,
+            ],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+
     wm.conn.flush().unwrap();
 }
 

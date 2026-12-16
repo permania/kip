@@ -25,6 +25,7 @@ define_atoms![
     wm_delete_window,
     utf8_string,
     _net_supporting_wm_check,
+    _net_supported,
     _net_number_of_desktops,
     _net_current_desktop,
     _net_desktop_names,
