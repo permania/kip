@@ -170,6 +170,18 @@ fn setup_x11(wm: &mut WM) {
             .unwrap();
     }
 
+    wm.conn
+        .change_property32(
+            PropMode::REPLACE,
+            wm.screen.root,
+            wm.atoms._net_active_window,
+            AtomEnum::WINDOW,
+            &[0],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+
     wm.conn.flush().unwrap();
 }
 
