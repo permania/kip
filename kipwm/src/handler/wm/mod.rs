@@ -124,7 +124,6 @@ pub struct WMState {
     pub active_struts: HashMap<Window, StrutPartial>,
     pub active_tag: usize,
     pub active_layout: String,
-    pub warp_pos: Option<(i16, i16)>,
     pub engine: Engine,
     pub layout_ast: AST,
 }
@@ -155,7 +154,6 @@ impl WMState {
             active_struts: Default::default(),
             active_tag: 0,
             active_layout: String::new(),
-            warp_pos: None,
             engine,
             layout_ast: default_ast,
         }

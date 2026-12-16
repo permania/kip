@@ -2,8 +2,12 @@ use std::collections::HashSet;
 
 use x11rb::{
     connection::Connection,
-    protocol::xproto::{ChangeWindowAttributesAux, ConnectionExt, EventMask},
+    protocol::xproto::{
+        AtomEnum, ChangeWindowAttributesAux, ConnectionExt as _, CreateWindowAux, EventMask,
+        PropMode, WindowClass,
+    },
     rust_connection::RustConnection,
+    wrapper::ConnectionExt as _,
 };
 
 use super::{WM, WMState};
@@ -65,6 +69,64 @@ fn setup_x11(wm: &mut WM) {
             wm.screen.root,
             &ChangeWindowAttributesAux::new().background_pixel(wm.screen.black_pixel),
         )
+        .unwrap();
+
+    let wid = wm.conn.generate_id().unwrap();
+    let waux = CreateWindowAux::new()
+        .background_pixel(wm.screen.white_pixel)
+        .event_mask(EventMask::EXPOSURE | EventMask::KEY_PRESS);
+    wm.conn
+        .create_window(
+            x11rb::COPY_DEPTH_FROM_PARENT,
+            wid,
+            wm.screen.root,
+            0,
+            0,
+            1,
+            1,
+            0,
+            WindowClass::COPY_FROM_PARENT,
+            wm.screen.root_visual,
+            &waux,
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+
+    wm.conn
+        .change_property32(
+            PropMode::REPLACE,
+            wm.screen.root,
+            wm.atoms._net_supporting_wm_check,
+            AtomEnum::WINDOW,
+            &[wid],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+
+    wm.conn
+        .change_property32(
+            PropMode::REPLACE,
+            wid,
+            wm.atoms._net_supporting_wm_check,
+            AtomEnum::WINDOW,
+            &[wid],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+
+    wm.conn
+        .change_property8(
+            PropMode::REPLACE,
+            wid,
+            wm.atoms._net_wm_name,
+            wm.atoms.utf8_string,
+            "kip".as_bytes(),
+        )
+        .unwrap()
+        .check()
         .unwrap();
 
     wm.conn.flush().unwrap();

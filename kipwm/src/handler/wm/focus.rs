@@ -119,8 +119,6 @@ pub fn warp_to_window(wm: &mut WM, window: Window) {
         let cx = geom.x + (geom.width / 2) as i16;
         let cy = geom.y + (geom.height / 2) as i16;
 
-        wm.state.warp_pos = Some((cx, cy));
-
         wm.conn
             .warp_pointer(x11rb::NONE, wm.screen.root, 0, 0, 0, 0, cx, cy)
             .unwrap();

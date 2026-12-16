@@ -13,6 +13,8 @@ kiplib = { path = "../kiplib" }
 indexmap = "2.14.0"
 hex_color = "3.0.0"
 nix = { version = "0.31.3", features = ["event"] }
+tracing = "0.1.45"
+log = "0.4.35"
 
 [[bin]]
 name = "kipwm"

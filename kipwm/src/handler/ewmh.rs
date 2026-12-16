@@ -4,8 +4,11 @@ use x11rb::{
 };
 
 pub struct Atoms {
-    pub _wm_protocols: Atom,
-    pub _wm_delete_window: Atom,
+    pub wm_protocols: Atom,
+    pub wm_delete_window: Atom,
+    pub utf8_string: Atom,
+    pub _net_supporting_wm_check: Atom,
+    pub _net_wm_name: Atom,
     pub _net_wm_strut: Atom,
     pub _net_wm_strut_partial: Atom,
     pub _net_wm_state_fullscreen: Atom,
@@ -22,8 +25,11 @@ pub struct Atoms {
 impl Atoms {
     pub fn new(conn: &impl Connection) -> Self {
         Self {
-            _wm_protocols: intern(conn, b"WM_PROTOCOLS"),
-            _wm_delete_window: intern(conn, b"WM_DELETE_WINDOW"),
+            wm_protocols: intern(conn, b"WM_PROTOCOLS"),
+            wm_delete_window: intern(conn, b"WM_DELETE_WINDOW"),
+            utf8_string: intern(conn, b"utf8_string"),
+            _net_supporting_wm_check: intern(conn, b"_NET_SUPPORTING_WM_CHECK"),
+            _net_wm_name: intern(conn, b"_NET_WM_NAME"),
             _net_wm_strut: intern(conn, b"_NET_WM_STRUT"),
             _net_wm_strut_partial: intern(conn, b"_NET_WM_STRUT_PARTIAL"),
             _net_wm_state_fullscreen: intern(conn, b"_NET_WM_STATE_FULLSCREEN"),
