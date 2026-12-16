@@ -1,9 +1,10 @@
 use x11rb::{
     connection::Connection,
     protocol::xproto::{
-        ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt, CreateGCAux,
-        EventMask, InputFocus, MapState, Rectangle, StackMode, Window,
+        AtomEnum, ChangeGCAux, ChangeWindowAttributesAux, ConfigureWindowAux, ConnectionExt,
+        CreateGCAux, EventMask, InputFocus, MapState, PropMode, Rectangle, StackMode, Window,
     },
+    wrapper::ConnectionExt as _,
 };
 
 use super::{
@@ -229,6 +230,17 @@ pub fn switch_workspace(wm: &mut WM, idx: usize) {
     }
 
     wm.state.active_tag = idx;
+    wm.conn
+        .change_property32(
+            PropMode::REPLACE,
+            wm.screen.root,
+            wm.atoms._net_current_desktop,
+            AtomEnum::CARDINAL,
+            &[idx as u32],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
 
     let intent = retile(wm);
 

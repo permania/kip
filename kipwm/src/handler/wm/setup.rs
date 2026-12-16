@@ -75,6 +75,7 @@ fn setup_x11(wm: &mut WM) {
     let waux = CreateWindowAux::new()
         .background_pixel(wm.screen.white_pixel)
         .event_mask(EventMask::EXPOSURE | EventMask::KEY_PRESS);
+
     wm.conn
         .create_window(
             x11rb::COPY_DEPTH_FROM_PARENT,
@@ -128,6 +129,46 @@ fn setup_x11(wm: &mut WM) {
         .unwrap()
         .check()
         .unwrap();
+
+    {
+        wm.conn
+            .change_property32(
+                PropMode::REPLACE,
+                wm.screen.root,
+                wm.atoms._net_number_of_desktops,
+                AtomEnum::CARDINAL,
+                &[0x08],
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+
+        wm.conn
+            .change_property32(
+                PropMode::REPLACE,
+                wm.screen.root,
+                wm.atoms._net_current_desktop,
+                AtomEnum::CARDINAL,
+                &[0x00],
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+
+        wm.conn
+            .change_property8(
+                PropMode::REPLACE,
+                wm.screen.root,
+                wm.atoms._net_desktop_names,
+                wm.atoms.utf8_string,
+                &(1..=8)
+                    .flat_map(|n| format!("{n}\0").into_bytes())
+                    .collect::<Vec<u8>>(),
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+    }
 
     wm.conn.flush().unwrap();
 }
