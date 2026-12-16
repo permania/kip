@@ -162,7 +162,7 @@ pub fn event_loop(wm: &mut WM) {
                             if let Some(next) = next {
                                 focus_and_warp(wm, next);
                             } else {
-                                wm.state.set_focused(None);
+                                wm.state.clear_focused(wm.conn, &wm.screen, &wm.atoms);
                             }
                         }
                     });
@@ -244,7 +244,7 @@ pub fn event_loop(wm: &mut WM) {
                 }
                 Event::EnterNotify(e) => {
                     if e.mode == NotifyMode::NORMAL && e.detail != NotifyDetail::INFERIOR {
-                        focus_window(wm, e.event);
+                        focus_window(wm, Some(e.event));
                         wm.conn.flush().unwrap();
                     }
                 }

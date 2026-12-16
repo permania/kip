@@ -42,24 +42,18 @@ where
 
 pub fn focus_and_warp(wm: &mut WM, window: Window) {
     warp_to_window(wm, window);
-    focus_window(wm, window);
+    focus_window(wm, Some(window));
 }
 
-pub fn focus_window(wm: &mut WM, window: Window) {
-    let prev = wm.state.focused();
-    wm.state.set_focused(Some(window));
+pub fn focus_window(wm: &mut WM, window: Option<Window>) {
+    let Some(window) = window else {
+        wm.state.clear_focused(wm.conn, &wm.screen, &wm.atoms);
+        return;
+    };
 
-    wm.conn
-        .change_property32(
-            PropMode::REPLACE,
-            wm.screen.root,
-            wm.atoms._net_active_window,
-            AtomEnum::WINDOW,
-            &[window],
-        )
-        .unwrap()
-        .check()
-        .unwrap();
+    let prev = wm.state.focused();
+    wm.state
+        .set_focused(wm.conn, &wm.screen, &wm.atoms, Some(window));
 
     if let Some(p) = prev {
         let (prev_inner, prev_outer) = border_colors_for(wm, p);

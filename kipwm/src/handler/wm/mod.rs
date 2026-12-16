@@ -7,8 +7,9 @@ use indexmap::IndexMap;
 use kiplib::config::rc::Config;
 use rhai::{AST, Engine};
 use x11rb::{
-    protocol::xproto::{Screen, Window},
+    protocol::xproto::{AtomEnum, PropMode, Screen, Window},
     rust_connection::RustConnection,
+    wrapper::ConnectionExt as _,
 };
 
 use super::ewmh::Atoms;
@@ -208,7 +209,7 @@ impl WMState {
     }
 
     pub fn remove_window_everywhere(&mut self, window: Window) {
-	dbg!(window);
+        dbg!(window);
 
         _ = self.active_struts.remove(&window);
         _ = self.floating_rects_saved.remove(&window);
@@ -216,22 +217,59 @@ impl WMState {
         self.floating_windows_mut().retain(|&k, _| k != window);
         for tag in self.tags.iter_mut() {
             tag.windows.retain(|&w| w != window);
-	    if let Some(w) = tag.focused && w == window {
-		tag.focused = None;
-	    }
+            if let Some(w) = tag.focused
+                && w == window
+            {
+                tag.focused = None;
+            }
         }
     }
 
     pub fn remove_window_in_tag(&mut self, window: Window) {
-	self.windows_mut().retain(|&w| w != window);
+        self.windows_mut().retain(|&w| w != window);
     }
 
     pub fn focused(&self) -> Option<Window> {
         self.tags[self.active_tag].focused
     }
 
-    pub fn set_focused(&mut self, set: Option<Window>) {
+    fn set_focused(
+        &mut self,
+        conn: &RustConnection,
+        screen: &Screen,
+        atoms: &Atoms,
+        set: Option<Window>,
+    ) {
+        if let Err(e) = conn.change_property32(
+            PropMode::REPLACE,
+            screen.root,
+            atoms._net_active_window,
+            AtomEnum::WINDOW,
+            &[set.unwrap_or(0)],
+        ) {
+            eprintln!("{:?}", e)
+        }
+
         self.tags[self.active_tag].focused = set;
+    }
+
+    pub fn clear_focused(
+        &mut self,
+        conn: &RustConnection,
+        screen: &Screen,
+        atoms: &Atoms,
+    ) {
+        if let Err(e) = conn.change_property32(
+            PropMode::REPLACE,
+            screen.root,
+            atoms._net_active_window,
+            AtomEnum::WINDOW,
+            &[0],
+        ) {
+            eprintln!("{:?}", e)
+        }
+
+        self.tags[self.active_tag].focused = None;
     }
 
     pub fn bounds(&self, screen: Rect) -> Rect {
