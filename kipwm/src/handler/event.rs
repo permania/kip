@@ -118,15 +118,14 @@ pub fn event_loop(wm: &mut WM) {
                                 rect
                             } else {
                                 let default = Rect::default_float(wm);
-                                let border = (wm.config.total_border_weight() * 2) as u32;
 
                                 let w = match min {
-                                    Some(m) => m.0 as u32 + (2 * border as u32),
+                                    Some(m) => m.0 as u32,
                                     None => default.w,
                                 };
 
                                 let h = match min {
-                                    Some(m) => m.1 as u32 + (2 * border as u32),
+                                    Some(m) => m.1 as u32,
                                     None => default.h,
                                 };
 
