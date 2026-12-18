@@ -31,12 +31,12 @@ fn enable_enter_event_mask(wm: &mut WM) {
     }
 }
 
-pub fn with_no_enter_mask<F>(wm: &mut WM, block: F)
+pub fn with_no_enter_mask<F>(wm: &mut WM, scope: F)
 where
     F: FnOnce(&mut WM),
 {
     disable_enter_event_mask(wm);
-    block(wm);
+    scope(wm);
     enable_enter_event_mask(wm);
 }
 
