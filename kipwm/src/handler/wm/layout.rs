@@ -1,12 +1,13 @@
 use rhai::{Dynamic, Scope};
 use x11rb::{
     connection::Connection,
+    properties::WmSizeHints,
     protocol::xproto::{AtomEnum, ConfigureWindowAux, ConnectionExt, PropMode, Window},
     wrapper::ConnectionExt as _,
 };
 
 use super::{
-    FloatingDir, StrutPartial, WM,
+    FourDir, StrutPartial, WM,
     focus::{border_colors_for, is_mapped, set_border_colors, wrap_next, wrap_prev},
 };
 use crate::{
@@ -86,18 +87,58 @@ pub fn retile(wm: &mut WM) -> LayoutIntent {
     }
 }
 
-pub fn map_intent(wm: &mut WM, intent: LayoutIntent) {
-    for (window, rect) in intent.mapped {
-        if !is_mapped(wm, window) {
-            wm.conn.map_window(window).unwrap();
-        }
-        configure(wm, window, rect.x, rect.y, rect.w, rect.h);
+fn adjusted_rect(wm: &WM, w: Window, irect: Rect) -> Rect {
+    if wm.state.floating_windows().contains_key(&w) {
+        let hint_rect = WmSizeHints::get_normal_hints(wm.conn, w)
+            .ok()
+            .and_then(|r| r.reply().ok())
+            .flatten()
+            .map(|h| {
+                let border = (wm.config.total_border_weight() * 2) as u32;
 
-        let (inner, outer) = border_colors_for(wm, window);
+                let constrain = |value: u32, min: Option<u32>, max: Option<u32>| {
+                    let value = min.map_or(value, |min| value.max(min));
+                    max.map_or(value, |max| value.min(max))
+                };
+
+                Rect {
+                    x: irect.x,
+                    y: irect.y,
+
+                    w: constrain(
+                        irect.w,
+                        h.min_size.map(|m| m.0 as u32 + border),
+                        h.max_size.map(|m| m.0 as u32 + border),
+                    ),
+
+                    h: constrain(
+                        irect.h,
+                        h.min_size.map(|m| m.1 as u32 + border),
+                        h.max_size.map(|m| m.1 as u32 + border),
+                    ),
+                }
+            });
+
+        if let Some(rect) = hint_rect {
+            return rect;
+        }
+    }
+    irect
+}
+
+pub fn map_intent(wm: &mut WM, intent: LayoutIntent) {
+    for (w, rect) in intent.mapped {
+        if !is_mapped(wm, w) {
+            wm.conn.map_window(w).unwrap();
+        }
+
+        configure(wm, w, rect.x, rect.y, rect.w, rect.h);
+
+        let (inner, outer) = border_colors_for(wm, w);
 
         set_border_colors(
             wm,
-            window,
+            w,
             inner,
             outer,
             wm.config.border_weight_inner(),
@@ -120,10 +161,12 @@ pub fn map_intent(wm: &mut WM, intent: LayoutIntent) {
         );
     }
 
-    for (w, r) in intent.floating {
+    for (w, rect) in intent.floating {
         if !is_mapped(wm, w) {
             wm.conn.map_window(w).unwrap();
         }
+
+        let r = adjusted_rect(wm, w, rect);
 
         configure(wm, w, r.x, r.y, r.w, r.h);
 
@@ -213,9 +256,7 @@ fn configure_inner(
 }
 
 fn configure(wm: &mut WM, window: Window, x: i32, y: i32, w: u32, h: u32) {
-    let inner_border_weight = wm.config.border_weight_inner();
-    let outer_border_weight = wm.config.border_weight_outer();
-    let border_weight = inner_border_weight + outer_border_weight;
+    let border_weight = wm.config.total_border_weight();
     configure_inner(wm, window, x, y, w, h, border_weight as u32);
 }
 
@@ -223,16 +264,18 @@ fn configure_borderless(wm: &mut WM, window: Window, x: i32, y: i32, w: u32, h: 
     configure_inner(wm, window, x, y, w, h, 0);
 }
 
-pub fn move_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: u16) {
-    if !wm.state.floating_windows.contains_key(&window) { return }
+pub fn move_floating(wm: &mut WM, window: Window, dir: FourDir, delta: u16) {
+    if !wm.state.floating_windows.contains_key(&window) {
+        return;
+    }
 
     if let Some(rect) = wm.state.floating_windows_mut().get_mut(&window) {
         let delta = delta as i32;
         match dir {
-            FloatingDir::Left => rect.x -= delta,
-            FloatingDir::Right => rect.x += delta,
-            FloatingDir::Up => rect.y -= delta,
-            FloatingDir::Down => rect.y += delta,
+            FourDir::Left => rect.x -= delta,
+            FourDir::Right => rect.x += delta,
+            FourDir::Up => rect.y -= delta,
+            FourDir::Down => rect.y += delta,
         }
     }
 
@@ -242,28 +285,29 @@ pub fn move_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: u16) 
     warp_to_window(wm, window);
 }
 
-pub fn resize_floating(wm: &mut WM, window: Window, dir: FloatingDir, delta: i16) {
+pub fn resize_floating(wm: &mut WM, window: Window, dir: FourDir, delta: i16) {
     let delta = delta as i32;
     if let Some(rect) = wm.state.floating_windows_mut().get_mut(&window) {
         match dir {
-            FloatingDir::Right => {
+            FourDir::Right => {
                 rect.w = (rect.w as i32 + delta).max(1) as u32;
             }
-            FloatingDir::Left => {
+            FourDir::Left => {
                 let new_w = (rect.w as i32 + delta).max(1) as u32;
                 rect.x -= new_w as i32 - rect.w as i32;
                 rect.w = new_w;
             }
-            FloatingDir::Down => {
+            FourDir::Down => {
                 rect.h = (rect.h as i32 + delta).max(1) as u32;
             }
-            FloatingDir::Up => {
+            FourDir::Up => {
                 let new_h = (rect.h as i32 + delta).max(1) as u32;
                 rect.y -= new_h as i32 - rect.h as i32;
                 rect.h = new_h;
             }
         }
     }
+
     let intent = retile(wm);
     map_intent(wm, intent);
 }

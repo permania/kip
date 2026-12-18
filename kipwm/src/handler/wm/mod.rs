@@ -37,8 +37,8 @@ pub enum Message {
     ToggleMax,
     SetFloat { float: bool },
     ToggleFloat,
-    Move { dir: FloatingDir, delta: u16 },
-    Resize { dir: FloatingDir, delta: i16 },
+    Move { dir: FourDir, delta: u16 },
+    Resize { dir: FourDir, delta: i16 },
 }
 
 #[derive(Debug)]
@@ -50,22 +50,22 @@ pub enum Response {
 }
 
 #[derive(clap::ValueEnum, Debug, Clone, Copy)]
-pub enum FloatingDir {
+pub enum FourDir {
     Up = 0x00,
     Down = 0x01,
     Left = 0x02,
     Right = 0x03,
 }
 
-impl TryFrom<u8> for FloatingDir {
+impl TryFrom<u8> for FourDir {
     type Error = Response;
 
     fn try_from(byte: u8) -> Result<Self, Self::Error> {
         match byte {
-            0x00 => Ok(FloatingDir::Up),
-            0x01 => Ok(FloatingDir::Down),
-            0x02 => Ok(FloatingDir::Left),
-            0x03 => Ok(FloatingDir::Right),
+            0x00 => Ok(FourDir::Up),
+            0x01 => Ok(FourDir::Down),
+            0x02 => Ok(FourDir::Left),
+            0x03 => Ok(FourDir::Right),
             _ => Err(Response::Bad),
         }
     }

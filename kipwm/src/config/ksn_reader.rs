@@ -35,6 +35,7 @@ pub(crate) trait WMConfig {
     fn inactive_border_color_outer(&self) -> u32;
     fn border_weight_inner(&self) -> u16;
     fn border_weight_outer(&self) -> u16;
+    fn total_border_weight(&self) -> u16;
     fn gap_inner(&self) -> u32 {
         0
     }
@@ -148,6 +149,10 @@ impl WMConfig for Config {
                 .ok()
         })()
         .unwrap_or(4)
+    }
+
+    fn total_border_weight(&self) -> u16 {
+        self.border_weight_inner() + self.border_weight_outer()
     }
 
     fn gap_inner(&self) -> u32 {

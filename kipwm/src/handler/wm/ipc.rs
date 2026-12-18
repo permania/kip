@@ -1,7 +1,10 @@
 use std::os::unix::net::UnixListener;
 
-use super::{FloatingDir, Message, Response};
-use crate::handler::wm::{WM, action::WMAction};
+use super::{Message, Response};
+use crate::{
+    handler::wm::{WM, action::WMAction},
+    wm::FourDir,
+};
 
 pub fn open_socket() -> UnixListener {
     let socket_path = "/tmp/kipwm.sock";
@@ -142,13 +145,13 @@ fn decode(buf: &[u8]) -> Result<Message, Response> {
         0x0a => Ok(Message::ToggleFloat),
 
         0x0b => {
-            let dir = FloatingDir::try_from(*buf.get(1).ok_or(Response::Bad)?)?;
+            let dir = FourDir::try_from(*buf.get(1).ok_or(Response::Bad)?)?;
             let delta = u16::from_le_bytes(buf.get(2..4).ok_or(Response::Bad)?.try_into().unwrap());
             Ok(Message::Move { dir, delta })
         }
 
         0x0c => {
-            let dir = FloatingDir::try_from(*buf.get(1).ok_or(Response::Bad)?)?;
+            let dir = FourDir::try_from(*buf.get(1).ok_or(Response::Bad)?)?;
             let delta = i16::from_le_bytes(buf.get(2..4).ok_or(Response::Bad)?.try_into().unwrap());
             Ok(Message::Resize { dir, delta })
         }

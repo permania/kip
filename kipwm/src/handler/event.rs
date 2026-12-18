@@ -10,11 +10,12 @@ use nix::{
 };
 use x11rb::{
     connection::Connection,
+    properties::WmSizeHints,
     protocol::{
         Event,
         xproto::{
-            ChangeWindowAttributesAux, ConfigWindow, ConfigureRequestEvent, ConnectionExt,
-            EventMask, NotifyDetail, NotifyMode,
+            AtomEnum, ChangeWindowAttributesAux, ConfigWindow, ConfigureRequestEvent,
+            ConnectionExt, EventMask, NotifyDetail, NotifyMode,
         },
     },
 };
@@ -28,7 +29,10 @@ use super::{
         layout::{map_intent, read_struts, retile, set_fullscreen},
     },
 };
-use crate::{config::layout::rhai::Rect, wm::focus::with_no_enter_mask};
+use crate::{
+    config::{ksn_reader::WMConfig, layout::rhai::Rect},
+    wm::focus::with_no_enter_mask,
+};
 
 pub fn event_loop(wm: &mut WM) {
     let epoll = Epoll::new(EpollCreateFlags::empty()).expect("failed to create epoll");
@@ -73,6 +77,17 @@ pub fn event_loop(wm: &mut WM) {
                         wm.atoms._net_wm_window_type_dock,
                     );
 
+                    let size_hints = WmSizeHints::get_normal_hints(wm.conn, window)
+                        .unwrap()
+                        .reply()
+                        .unwrap();
+
+                    let (min, max) = size_hints
+                        .map(|s| (s.min_size, s.max_size))
+                        .unwrap_or((None, None));
+
+                    let is_fixed_size = min.is_some() && min == max;
+
                     let is_floating = [
                         wm.atoms._net_wm_window_type_dialog,
                         wm.atoms._net_wm_window_type_utility,
@@ -82,7 +97,7 @@ pub fn event_loop(wm: &mut WM) {
                     .iter()
                     .any(|&a| {
                         ewmh::atom_in_property(wm.conn, window, wm.atoms._net_wm_window_type, a)
-                    });
+                    }) || is_fixed_size;
 
                     if let Some(s) = read_struts(wm, window) {
                         wm.state.active_struts.insert(window, s);
@@ -102,7 +117,20 @@ pub fn event_loop(wm: &mut WM) {
                             if let Some(&rect) = wm.state.floating_rects_saved.get(&window) {
                                 rect
                             } else {
-                                Rect::default_float(wm)
+                                let default = Rect::default_float(wm);
+                                let border = (wm.config.total_border_weight() * 2) as u32;
+
+                                let w = match min {
+                                    Some(m) => m.0 as u32 + (2 * border as u32),
+                                    None => default.w,
+                                };
+
+                                let h = match min {
+                                    Some(m) => m.1 as u32 + (2 * border as u32),
+                                    None => default.h,
+                                };
+
+                                Rect { w, h, ..default }
                             },
                         );
                     }
@@ -173,17 +201,6 @@ pub fn event_loop(wm: &mut WM) {
                     wm.conn.flush().unwrap();
                 }
                 Event::ConfigureRequest(e) => {
-                    dbg!("ABCD", e);
-                    dbg!(e.window);
-                    dbg!(e.x);
-                    dbg!(e.y);
-                    dbg!(e.width);
-                    dbg!(e.height);
-                    dbg!(e.value_mask);
-                    dbg!(e.border_width);
-                    dbg!(e.sibling);
-                    dbg!(e.stack_mode);
-
                     let window = e.window;
 
                     fn get_rect(default: Rect, e: ConfigureRequestEvent) -> Rect {

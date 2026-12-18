@@ -4,7 +4,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand, ValueEnum};
-use kipwm::wm::FloatingDir;
+use kipwm::wm::FourDir;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -85,11 +85,11 @@ enum FloatOps {
     Toggle,
 
     /// Move a floating window
-    Move { dir: FloatingDir, delta: u16 },
+    Move { dir: FourDir, delta: u16 },
 
     /// Resize a floating window
     Resize {
-        dir: FloatingDir,
+        dir: FourDir,
 
         #[arg(allow_hyphen_values = true)]
         delta: i16,

@@ -1,7 +1,7 @@
 use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt, EventMask, Window};
 
 use super::{
-    FloatingDir, WM,
+    WM,
     focus::{focus_and_warp, focused_index, is_mapped, switch_workspace, wrap_next, wrap_prev},
     layout::{
         map_intent, move_floating, next_layout, prev_layout, resize_floating, retile, switch_layout,
@@ -10,7 +10,7 @@ use super::{
 use crate::{
     config::layout::rhai::Rect,
     handler::ewmh,
-    wm::focus::{focus_window, with_no_enter_mask},
+    wm::{FourDir, focus::{focus_window, with_no_enter_mask}},
 };
 
 #[derive(Debug, Clone)]
@@ -29,8 +29,8 @@ pub enum WMAction {
     MaxOff,
     FloatingOn,
     FloatingOff,
-    Move(FloatingDir, u16),
-    Resize(FloatingDir, i16),
+    Move(FourDir, u16),
+    Resize(FourDir, i16),
     Nop,
 }
 
@@ -166,7 +166,7 @@ impl WMAction {
                         if let Some(w) = wm.state.windows().last().copied() {
                             focus_and_warp(wm, w);
                         } else {
-			    focus_window(wm, None);
+                            focus_window(wm, None);
                         }
                     }
                 });
