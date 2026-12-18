@@ -202,7 +202,9 @@ pub fn event_loop(wm: &mut WM) {
                 Event::ConfigureRequest(e) => {
                     let window = e.window;
 
-                    fn get_rect(default: Rect, e: ConfigureRequestEvent) -> Rect {
+                    fn get_rect(wm: &WM, default: Rect, e: ConfigureRequestEvent) -> Rect {
+                        let border = wm.config.total_border_weight() as u32 * 2;
+
                         let x = e
                             .value_mask
                             .contains(ConfigWindow::X)
@@ -216,12 +218,12 @@ pub fn event_loop(wm: &mut WM) {
                         let w = e
                             .value_mask
                             .contains(ConfigWindow::WIDTH)
-                            .then_some(e.width as u32)
+                            .then_some(e.width as u32 + border)
                             .unwrap_or(default.w);
                         let h = e
                             .value_mask
                             .contains(ConfigWindow::HEIGHT)
-                            .then_some(e.height as u32)
+                            .then_some(e.height as u32 + border)
                             .unwrap_or(default.h);
 
                         Rect { x, y, w, h }
@@ -230,6 +232,7 @@ pub fn event_loop(wm: &mut WM) {
                     if wm.state.window_exists(window) {
                         if wm.state.floating_windows().contains_key(&window) {
                             let rect = get_rect(
+                                wm,
                                 wm.state.floating_windows.get(&window).copied().unwrap(),
                                 e,
                             );
@@ -239,6 +242,7 @@ pub fn event_loop(wm: &mut WM) {
                         }
                     } else {
                         let rect = get_rect(
+                            wm,
                             if let Some(r) = wm.state.floating_rects_saved.get(&window).copied() {
                                 r
                             } else {
@@ -249,8 +253,10 @@ pub fn event_loop(wm: &mut WM) {
                         wm.state.floating_rects_saved.insert(window, rect);
                     }
 
-                    let intent = retile(wm);
-                    map_intent(wm, intent);
+                    with_no_enter_mask(wm, |wm| {
+                        let intent = retile(wm);
+                        map_intent(wm, intent);
+                    });
                 }
                 Event::DestroyNotify(e) => {
                     wm.state.remove_window_everywhere(e.window);
