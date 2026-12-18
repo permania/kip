@@ -7,7 +7,7 @@ use crate::{
 };
 
 pub fn open_socket() -> UnixListener {
-    let socket_path = "/tmp/kipwm.sock";
+    let socket_path = "/tmp/splicewm.sock";
     let _ = std::fs::remove_file(socket_path);
     let listener = UnixListener::bind(socket_path).unwrap();
     listener.set_nonblocking(true).unwrap();

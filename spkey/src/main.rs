@@ -5,7 +5,7 @@ use std::{collections::HashMap, error::Error};
 
 use bitflags::bitflags;
 use grab::KipkeyContext;
-use kiplib::config::rc;
+use splicelib::config::rc;
 use x11rb::protocol::xproto::{self, ModMask};
 use xkbcommon::xkb::{self};
 

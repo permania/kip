@@ -290,41 +290,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kipkey"
-version = "0.1.0"
-dependencies = [
- "bitflags",
- "kiplib",
- "libc",
- "x11rb",
- "xkbcommon",
-]
-
-[[package]]
-name = "kiplib"
-version = "0.1.0"
-dependencies = [
- "indexmap",
-]
-
-[[package]]
-name = "kipwm"
-version = "0.1.0"
-dependencies = [
- "clap",
- "hex_color",
- "indexmap",
- "kiplib",
- "libc",
- "log",
- "nix",
- "rhai",
- "tracing",
- "x11-keysyms",
- "x11rb",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.189"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -530,6 +495,41 @@ dependencies = [
  "autocfg",
  "static_assertions",
  "version_check",
+]
+
+[[package]]
+name = "spkey"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "libc",
+ "splicelib",
+ "x11rb",
+ "xkbcommon",
+]
+
+[[package]]
+name = "splicelib"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+]
+
+[[package]]
+name = "splicewm"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex_color",
+ "indexmap",
+ "libc",
+ "log",
+ "nix",
+ "rhai",
+ "splicelib",
+ "tracing",
+ "x11-keysyms",
+ "x11rb",
 ]
 
 [[package]]

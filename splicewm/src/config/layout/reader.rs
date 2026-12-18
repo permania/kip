@@ -1,7 +1,7 @@
 use std::{error::Error, fs::read_to_string};
 
 use indexmap::IndexMap;
-use kiplib::config::rc::Config;
+use splicelib::config::rc::Config;
 use rhai::{AST, Engine};
 
 use crate::{

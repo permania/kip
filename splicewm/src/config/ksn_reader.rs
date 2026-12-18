@@ -1,7 +1,7 @@
 use std::process::Command;
 
 use hex_color::HexColor;
-use kiplib::config::rc::{self, Config};
+use splicelib::config::rc::{self, Config};
 
 use super::defaults::{AUTOSTART_SECTION, DEFAULT_CONFIG_SRC, WM_CONFIG_PATH};
 

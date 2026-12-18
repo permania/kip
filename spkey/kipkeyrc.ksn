@@ -1,0 +1,88 @@
+vars:
+    browser chromium
+    terminal alacritty
+    editor emacsclient -c
+    launcher rofi -show drun
+
+base:
+    s-m /home/corn/documents/git/splice/target/debug/spmsg kill
+    s-k /home/corn/documents/git/splice/target/debug/spmsg focus prev
+    s-j /home/corn/documents/git/splice/target/debug/spmsg focus next
+    s-K /home/corn/documents/git/splice/target/debug/spmsg focus prev -f
+    s-J /home/corn/documents/git/splice/target/debug/spmsg focus next -f
+
+    s-a /home/corn/documents/git/splice/target/debug/spmsg tag 0
+    s-s /home/corn/documents/git/splice/target/debug/spmsg tag 1
+    s-d /home/corn/documents/git/splice/target/debug/spmsg tag 2
+    s-f /home/corn/documents/git/splice/target/debug/spmsg tag 3
+    s-u /home/corn/documents/git/splice/target/debug/spmsg tag 4
+    s-i /home/corn/documents/git/splice/target/debug/spmsg tag 5
+    s-o /home/corn/documents/git/splice/target/debug/spmsg tag 6
+    s-p /home/corn/documents/git/splice/target/debug/spmsg tag 7
+
+    s-A /home/corn/documents/git/splice/target/debug/spmsg tag -f 0 
+    s-S /home/corn/documents/git/splice/target/debug/spmsg tag -f 1 
+    s-D /home/corn/documents/git/splice/target/debug/spmsg tag -f 2 
+    s-F /home/corn/documents/git/splice/target/debug/spmsg tag -f 3 
+    s-U /home/corn/documents/git/splice/target/debug/spmsg tag -f 4 
+    s-I /home/corn/documents/git/splice/target/debug/spmsg tag -f 5 
+    s-O /home/corn/documents/git/splice/target/debug/spmsg tag -f 6 
+    s-P /home/corn/documents/git/splice/target/debug/spmsg tag -f 7 
+
+    s-v /home/corn/documents/git/splice/target/debug/spmsg float toggle
+
+    s-H /home/corn/documents/git/splice/target/debug/spmsg float move left 50
+    s-J /home/corn/documents/git/splice/target/debug/spmsg float move down 50
+    s-K /home/corn/documents/git/splice/target/debug/spmsg float move up 50
+    s-L /home/corn/documents/git/splice/target/debug/spmsg float move right 50
+
+    s-M-H /home/corn/documents/git/splice/target/debug/spmsg float resize left 50
+    s-M-J /home/corn/documents/git/splice/target/debug/spmsg float resize down 50
+    s-M-K /home/corn/documents/git/splice/target/debug/spmsg float resize up 50
+    s-M-L /home/corn/documents/git/splice/target/debug/spmsg float resize right 50
+
+    s-M-l /home/corn/documents/git/splice/target/debug/spmsg float resize left -50
+    s-M-h /home/corn/documents/git/splice/target/debug/spmsg float resize right -50
+    s-M-j /home/corn/documents/git/splice/target/debug/spmsg float resize up -50
+    s-M-k /home/corn/documents/git/splice/target/debug/spmsg float resize down -50
+
+    s-r ?run
+    s-w !wm
+
+    s-space /home/corn/documents/git/splice/target/debug/spmsg layout next
+
+run:
+    b @browser
+    n @terminal
+    e @editor
+    r @launcher
+    Escape !base
+
+wm:
+    r @launcher
+
+    a /home/corn/documents/git/splice/target/debug/spmsg tag 0
+    s /home/corn/documents/git/splice/target/debug/spmsg tag 1
+    d /home/corn/documents/git/splice/target/debug/spmsg tag 2
+    f /home/corn/documents/git/splice/target/debug/spmsg tag 3
+    u /home/corn/documents/git/splice/target/debug/spmsg tag 4
+    i /home/corn/documents/git/splice/target/debug/spmsg tag 5
+    o /home/corn/documents/git/splice/target/debug/spmsg tag 6
+    p /home/corn/documents/git/splice/target/debug/spmsg tag 7
+
+    A /home/corn/documents/git/splice/target/debug/spmsg tag -f 0 
+    S /home/corn/documents/git/splice/target/debug/spmsg tag -f 1 
+    D /home/corn/documents/git/splice/target/debug/spmsg tag -f 2 
+    F /home/corn/documents/git/splice/target/debug/spmsg tag -f 3 
+    U /home/corn/documents/git/splice/target/debug/spmsg tag -f 4 
+    I /home/corn/documents/git/splice/target/debug/spmsg tag -f 5 
+    O /home/corn/documents/git/splice/target/debug/spmsg tag -f 6 
+    P /home/corn/documents/git/splice/target/debug/spmsg tag -f 7 
+
+    m /home/corn/documents/git/splice/target/debug/spmsg kill
+    k /home/corn/documents/git/splice/target/debug/spmsg focus prev
+    j /home/corn/documents/git/splice/target/debug/spmsg focus next
+    K /home/corn/documents/git/splice/target/debug/spmsg focus prev -f
+    J /home/corn/documents/git/splice/target/debug/spmsg focus next -f
+
+    Escape !base

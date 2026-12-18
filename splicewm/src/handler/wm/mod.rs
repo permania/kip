@@ -4,7 +4,7 @@ use std::{
 };
 
 use indexmap::IndexMap;
-use kiplib::config::rc::Config;
+use splicelib::config::rc::Config;
 use rhai::{AST, Engine};
 use x11rb::{
     protocol::xproto::{AtomEnum, PropMode, Screen, Window},

@@ -124,7 +124,7 @@ fn setup_x11(wm: &mut WM) {
             wid,
             wm.atoms._net_wm_name,
             wm.atoms.utf8_string,
-            "kip".as_bytes(),
+            "splice".as_bytes(),
         )
         .unwrap()
         .check()
