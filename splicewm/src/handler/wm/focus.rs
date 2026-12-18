@@ -85,10 +85,20 @@ pub fn focus_window(wm: &mut WM, window: Option<Window>) {
         .reply()
         .unwrap()
         .children;
-    let current = order
-        .iter()
-        .position(|&w| w == window)
-        .expect("finding position of a window that we're operating on shouldn't be false");
+
+    let Some(current) = order.iter().position(|&w| w == window) else {
+        let fallback = wm
+            .state
+            .windows()
+            .iter()
+            .rev()
+            .find(|w| order.contains(w))
+            .copied();
+
+        focus_window(wm, fallback);
+
+        return;
+    };
 
     order[current..].rotate_left(1);
     order.sort_by_key(|w| wm.state.floating_windows.contains_key(w));
